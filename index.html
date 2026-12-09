@@ -752,6 +752,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <button type="button" class="btn btn-primary btn-full" id="btnGenEventQr">Generate Event QR Code</button>
 
         <div id="eventQrOutput" style="display:none;text-align:center;margin-top:16px;">
+          <div style="text-align:right;margin-bottom:6px;"><button type="button" class="btn btn-secondary btn-sm" id="btnCloseEventQr">Close Event QR</button></div>
           <div style="font-weight:800;font-size:1rem;color:var(--ice);" id="outEventTitle">Event</div>
           <div style="font-size:0.76rem;color:var(--mut);margin-top:2px;" id="outEventSub">Static Event QR</div>
           <div class="qr-frame" style="margin:14px auto;">
@@ -1393,7 +1394,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     RECORDS: "logme_terminal_records_v1",
     POLICY: "logme_terminal_policy_v1",
     MASK: "logme_terminal_mask_v1",
-    LAST_MODE: "logme_last_mode_v1"
+    LAST_MODE: "logme_last_mode_v1",
+    EVENT_QR: "logme_event_qr_v1"
   };
 
   function loadJSON(key, fallback) {
@@ -1715,9 +1717,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     showBanner(banner, "alert-ok", "<b>Event Check-In Recorded</b><br/>Event: <b>" + escapeHtml(title) + "</b> &middot; Time: <b>" + timeStr + "</b>");
   }
 
+  var lastEvRaw = "", lastEvSeen = 0;
   function processEventQrPayload(raw) {
     var banner = document.getElementById("eventScanBanner"), trimmed = String(raw || "").trim();
     if (!trimmed) return;
+    var nowSeen = Date.now();
+    if (trimmed === lastEvRaw && nowSeen - lastEvSeen < 2500) { lastEvSeen = nowSeen; return; }
+    lastEvRaw = trimmed; lastEvSeen = nowSeen;
     var parts = trimmed.split("|");
     if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
       var mode = parts[2], title = "";
@@ -2021,6 +2027,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       syncEventQrVisuals("LOGME-EVENT|v1|" + base + "|" + makeChecksum(base), title);
     }
     renderEventScannersForCurrentEvent();
+    saveJSON(KEYS.EVENT_QR, { title: title, mode: state.eventQrMode });
+  });
+
+  document.getElementById("btnCloseEventQr").addEventListener("click", function () {
+    document.getElementById("eventQrOutput").style.display = "none";
+    btnFullscreenEventQr.style.display = "none";
+    state.latestEventPayload = "";
+    try { localStorage.removeItem(KEYS.EVENT_QR); } catch (e) {}
   });
 
   btnFullscreenEventQr.addEventListener("click", function () {
@@ -2112,6 +2126,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     state.records = []; saveJSON(KEYS.RECORDS, state.records); renderLogbookRecords();
     showBanner(document.getElementById("deskScanBanner"), "alert-warn", "<b>Cleared:</b> Terminal attendance records have been cleared.");
   });
+
+  var savedEventQr = loadJSON(KEYS.EVENT_QR, null);
+  if (savedEventQr && savedEventQr.title) {
+    document.getElementById("inpEventTitle").value = savedEventQr.title;
+    state.eventQrMode = savedEventQr.mode === "ROTATING" ? "ROTATING" : "STATIC";
+    emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === state.eventQrMode); });
+    document.getElementById("btnGenEventQr").click();
+  }
 
   if (state.lastMode === "verify" && state.terminal) showScreen("verify", false);
   else if (state.lastMode === "entry" && state.profile) showScreen("entry", false);
