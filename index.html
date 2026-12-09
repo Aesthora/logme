@@ -702,7 +702,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
             <h3 class="card-title" id="terminalHeaderLabel">Verify &amp; Log Scanner</h3>
             <p class="card-sub" style="margin-bottom:0;">Scans 10-second rotating QR passes and logs exact check-in time.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnToggleDeskCam">Start Scanner</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="badge badge-sky" id="dispTerminalCodeBadge" style="display:none;font-family:ui-monospace,monospace;"></span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleShowTermCode">Show Code</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnToggleDeskCam">Start Scanner</button>
+          </div>
         </div>
         <div class="scanner-box">
           <video id="deskVideo" playsinline muted style="display:none;"></video>
@@ -1512,9 +1516,42 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (navigator.onLine) { pill.classList.remove("offline"); txt.textContent = "Offline Ready"; }
     else { pill.classList.add("offline"); txt.textContent = "Offline Mode"; }
   }
-  window.addEventListener("online", updateNetPill);
+  var termCodeShown = false;
+  var btnToggleShowTermCode = document.getElementById("btnToggleShowTermCode");
+  var dispTerminalCodeBadge = document.getElementById("dispTerminalCodeBadge");
+  function syncTerminalCodeBadge() {
+    if (!btnToggleShowTermCode || !dispTerminalCodeBadge) return;
+    var codeVal = (state.terminal && state.terminal.code) ? state.terminal.code : (currentSetupCode || "LM-TERM-0000");
+    if (termCodeShown) {
+      dispTerminalCodeBadge.textContent = codeVal;
+      dispTerminalCodeBadge.style.display = "inline-block";
+      btnToggleShowTermCode.textContent = "Hide Code";
+    } else {
+      dispTerminalCodeBadge.style.display = "none";
+      btnToggleShowTermCode.textContent = "Show Code";
+    }
+  }
+  if (btnToggleShowTermCode) {
+    btnToggleShowTermCode.addEventListener("click", function () {
+      termCodeShown = !termCodeShown;
+      syncTerminalCodeBadge();
+    });
+  }
+
+  function handleReconnectSync() {
+    updateNetPill();
+    state.eventLogs = loadJSON(KEYS.EVENT_LOGS, state.eventLogs);
+    state.records = loadJSON(KEYS.RECORDS, state.records);
+    renderEventHistory();
+    renderEventScannersForCurrentEvent();
+    renderLogbookRecords();
+    syncTerminalCodeBadge();
+  }
+
+  window.addEventListener("online", handleReconnectSync);
   window.addEventListener("offline", updateNetPill);
   updateNetPill();
+  syncTerminalCodeBadge();
 
   var tabMyPass = document.getElementById("tabMyPass"), tabEventScan = document.getElementById("tabEventScan");
   var viewMyPass = document.getElementById("viewMyPass"), viewEventScan = document.getElementById("viewEventScan");
@@ -1713,14 +1750,30 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       showBanner(banner, "alert-warn", "<b>Already Checked In:</b> You already logged attendance for <b>" + escapeHtml(title) + "</b> today.");
       return;
     }
+    var attName = state.profile ? formatFormalName(state.profile.name) : "Unset Profile";
+    var attId = state.profile ? state.profile.id : "N/A";
+    var isTyped = /^Event \(EVT-/i.test(title) || (/^Event \(/i.test(title) && title.indexOf("QR") === -1);
     state.eventLogs.unshift({
       date: dateStr, time: timeStr, title: title,
-      attendee: state.profile ? formatFormalName(state.profile.name) : "Unset Profile",
-      id: state.profile ? state.profile.id : "N/A"
+      attendee: attName,
+      id: attId
     });
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+
+    state.records.unshift({
+      date: dateStr,
+      time: timeStr,
+      role: state.profile ? state.profile.role : "VISITOR",
+      name: attName,
+      id: attId,
+      status: isTyped ? ("Event Code: " + title) : ("Event Scan: " + title),
+      terminal: state.terminal ? state.terminal.name : "Event Logbook"
+    });
+    saveJSON(KEYS.RECORDS, state.records);
+
     renderEventHistory();
     renderEventScannersForCurrentEvent();
+    renderLogbookRecords();
     showBanner(banner, "alert-ok", "<b>Event Check-In Recorded</b><br/>Event: <b>" + escapeHtml(title) + "</b> &middot; Time: <b>" + timeStr + "</b>");
   }
 
