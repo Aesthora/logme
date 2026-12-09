@@ -364,7 +364,6 @@ button { cursor: pointer; border: none; background: none; }
   animation: screenSwitchIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Keep home screen hidden until boot curtain clears so zero double-icon ever occurs */
 body.booting #screenHome.active {
   opacity: 0;
   animation: none;
@@ -1237,12 +1236,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
         <div class="field">
           <label for="inpFullName">Full Name</label>
-          <input class="input" id="inpFullName" type="text" placeholder="e.g. DELA CRUZ, JUAN M." autocomplete="name" />
+          <input class="input" id="inpFullName" type="text" autocapitalize="words" placeholder="First Name M. Last Name" autocomplete="name" />
         </div>
 
         <div class="field" id="idFieldWrap">
           <label for="inpMemberId" id="lblMemberId">Student ID Number</label>
-          <input class="input" id="inpMemberId" type="text" placeholder="e.g. 2023300184" />
+          <input class="input" id="inpMemberId" type="text" placeholder="" autocomplete="off" />
         </div>
 
         <div class="alert-banner alert-err" id="passFormErr"></div>
@@ -1352,7 +1351,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
       <div class="field">
         <label for="inpTerminalName">Terminal / Gate Label</label>
-        <input class="input" id="inpTerminalName" type="text" placeholder="e.g. Main Gate Desk 1" />
+        <input class="input" id="inpTerminalName" type="text" placeholder="Terminal or Gate Label" />
       </div>
 
       <div class="field">
@@ -1404,11 +1403,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
             </div>
             <div class="field">
               <label for="inpWalkinName">Full Name</label>
-              <input class="input" id="inpWalkinName" type="text" placeholder="Full Name" />
+              <input class="input" id="inpWalkinName" type="text" autocapitalize="words" placeholder="First Name M. Last Name" />
             </div>
             <div class="field" id="walkinIdWrap">
               <label for="inpWalkinId">ID Number</label>
-              <input class="input" id="inpWalkinId" type="text" placeholder="ID Number" />
+              <input class="input" id="inpWalkinId" type="text" placeholder="" autocomplete="off" />
             </div>
             <button type="button" class="btn btn-secondary btn-full" id="btnSaveWalkin">Log Walk-In Entry</button>
           </div>
@@ -1459,7 +1458,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <div style="margin-top:12px;">
             <div class="field">
               <label for="inpEventTitle">Event / Session Name</label>
-              <input class="input" id="inpEventTitle" type="text" placeholder="e.g. CE General Assembly" />
+              <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
             </div>
             <div class="seg-3" style="grid-template-columns:1fr 1fr;" id="eventModePicker">
               <button type="button" class="seg-btn active" data-emode="STATIC">Static Event QR</button>
@@ -1550,7 +1549,44 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   setTimeout(finishBootSplash, 960);
 
   /* =========================================================
-     2. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
+     2. FORMAL NAME FORMATTER (First Name M. Last Name, Title Case)
+     ========================================================= */
+  function formatFormalName(raw) {
+    var s = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!s) return "";
+    // Convert "LAST, FIRST MI" into "FIRST MI LAST"
+    if (s.indexOf(",") !== -1) {
+      var commaParts = s.split(",");
+      var lastPart = commaParts[0].trim();
+      var firstPart = commaParts.slice(1).join(" ").trim();
+      if (firstPart && lastPart) {
+        s = firstPart + " " + lastPart;
+      }
+    }
+    var tokens = s.split(/\s+/);
+    var formatted = tokens.map(function (tok, idx) {
+      var clean = tok.replace(/\.+$/, "");
+      if (!clean) return "";
+      var lower = clean.toLowerCase();
+      if (lower === "jr" || lower === "sr") {
+        return lower.charAt(0).toUpperCase() + lower.slice(1) + ".";
+      }
+      if (/^(ii|iii|iv|v|vi)$/.test(lower)) {
+        return lower.toUpperCase();
+      }
+      if (clean.length === 1 && /^[a-zA-Z]$/.test(clean) && (idx > 0 || tok.slice(-1) === ".")) {
+        return clean.toUpperCase() + ".";
+      }
+      return clean.split("-").map(function (part) {
+        if (!part) return "";
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      }).join("-");
+    }).filter(Boolean);
+    return formatted.join(" ");
+  }
+
+  /* =========================================================
+     3. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
      ========================================================= */
   var QRGen = (function () {
     var GF_EXP = new Array(512);
@@ -1814,7 +1850,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   })();
 
   /* =========================================================
-     3. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
+     4. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
      ========================================================= */
   function parseCsvText(text) {
     var rows = [];
@@ -2018,7 +2054,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         for (var rr = startRow; rr < matrix.length; rr++) {
           var rData = matrix[rr] || [];
           var idVal = normalizeId(rData[idCol]);
-          var nameVal = String(rData[nameCol] || "").trim();
+          var nameVal = formatFormalName(rData[nameCol]);
           if (!idVal && !nameVal) continue;
           if (/^(id|student\s*id|instructor\s*id|no\.?)$/i.test(idVal)) continue;
           if (idVal) {
@@ -2060,7 +2096,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     for (var i = dataStart; i < matrix.length; i++) {
       var rItem = matrix[i] || [];
       var rawId = normalizeId(rItem[idColIdx]);
-      var rawName = String(rItem[nameColIdx] || "").trim();
+      var rawName = formatFormalName(rItem[nameColIdx]);
       if (!rawId) continue;
       if (/^(students?|instructors?|id|name)$/i.test(rawId)) continue;
 
@@ -2080,7 +2116,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     4. APPLICATION STATE & STORAGE
+     5. APPLICATION STATE & STORAGE
      ========================================================= */
   var KEYS = {
     PROFILE: "logme_profile_v1",
@@ -2107,11 +2143,16 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     } catch (e) {}
   }
 
+  var loadedProfile = loadJSON(KEYS.PROFILE, null);
+  if (loadedProfile && loadedProfile.name) {
+    loadedProfile.name = formatFormalName(loadedProfile.name);
+  }
+
   var state = {
     selectedRole: "STUDENT",
     walkinRole: "STUDENT",
     eventQrMode: "STATIC",
-    profile: loadJSON(KEYS.PROFILE, null),
+    profile: loadedProfile,
     eventLogs: loadJSON(KEYS.EVENT_LOGS, []),
     terminal: loadJSON(KEYS.TERMINAL, null),
     registry: loadJSON(KEYS.REGISTRY, { students: {}, instructors: {} }),
@@ -2124,7 +2165,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   };
 
   /* =========================================================
-     5. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
+     6. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
      ========================================================= */
   function computeHashInt(str) {
     var h1 = 0x811c9dc5;
@@ -2183,11 +2224,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var parts = String(name || "").replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return "--";
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
   /* =========================================================
-     6. NAVIGATION & NETWORK STATUS
+     7. NAVIGATION & NETWORK STATUS
      ========================================================= */
   var screenHome = document.getElementById("screenHome");
   var screenEntry = document.getElementById("screenEntry");
@@ -2239,7 +2280,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   updateNetPill();
 
   /* =========================================================
-     7. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
+     8. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
      ========================================================= */
   var tabMyPass = document.getElementById("tabMyPass");
   var tabEventScan = document.getElementById("tabEventScan");
@@ -2266,6 +2307,20 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   var idFieldWrap = document.getElementById("idFieldWrap");
   var lblMemberId = document.getElementById("lblMemberId");
   var inpMemberId = document.getElementById("inpMemberId");
+  var inpFullName = document.getElementById("inpFullName");
+  var inpWalkinName = document.getElementById("inpWalkinName");
+
+  inpFullName.addEventListener("blur", function () {
+    if (inpFullName.value.trim()) {
+      inpFullName.value = formatFormalName(inpFullName.value);
+    }
+  });
+
+  inpWalkinName.addEventListener("blur", function () {
+    if (inpWalkinName.value.trim()) {
+      inpWalkinName.value = formatFormalName(inpWalkinName.value);
+    }
+  });
 
   function selectPassRole(role) {
     state.selectedRole = role;
@@ -2277,7 +2332,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     } else {
       idFieldWrap.style.display = "block";
       lblMemberId.textContent = role === "INSTRUCTOR" ? "Instructor / Staff ID Number" : "Student ID Number";
-      inpMemberId.placeholder = role === "INSTRUCTOR" ? "e.g. FAC-1042" : "e.g. 2023300184";
+      inpMemberId.placeholder = "";
     }
   }
 
@@ -2288,7 +2343,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   document.getElementById("btnGenPass").addEventListener("click", function () {
-    var name = document.getElementById("inpFullName").value.trim().toUpperCase();
+    var name = formatFormalName(inpFullName.value);
+    inpFullName.value = name;
     var idVal = normalizeId(inpMemberId.value);
     var errBox = document.getElementById("passFormErr");
     errBox.classList.remove("show");
@@ -2319,7 +2375,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     document.getElementById("passDisplayCard").style.display = "none";
     if (state.profile) {
       selectPassRole(state.profile.role);
-      document.getElementById("inpFullName").value = state.profile.name;
+      inpFullName.value = formatFormalName(state.profile.name);
       inpMemberId.value = state.profile.id === "VISITOR" ? "" : state.profile.id;
     }
   });
@@ -2333,6 +2389,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return;
     }
 
+    state.profile.name = formatFormalName(state.profile.name);
     setupCard.style.display = "none";
     dispCard.style.display = "block";
 
@@ -2378,7 +2435,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
       if (win !== state.lastQrWindow) {
         state.lastQrWindow = win;
-        var base = win + "|" + state.profile.role + "|" + state.profile.name + "|" + state.profile.id;
+        var formalName = formatFormalName(state.profile.name);
+        var base = win + "|" + state.profile.role + "|" + formalName + "|" + state.profile.id;
         var csum = makeChecksum(base);
         var payload = "LOGME|v1|" + base + "|" + csum;
         dispTotpCode.textContent = makeTotpCode(base);
@@ -2406,7 +2464,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   requestAnimationFrame(tickLoop);
 
   /* =========================================================
-     8. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
+     9. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
      ========================================================= */
   var activeStreams = { event: null, desk: null };
   var activeTimers = { event: null, desk: null };
@@ -2484,7 +2542,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     9. EVENT QR CHECK-IN (ATTENDEE SIDE)
+     10. EVENT QR CHECK-IN (ATTENDEE SIDE)
      ========================================================= */
   function showBanner(el, type, html) {
     el.className = "alert-banner " + type;
@@ -2542,7 +2600,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       date: dateStr,
       time: timeStr,
       title: title,
-      attendee: state.profile ? state.profile.name : "Unset Profile",
+      attendee: state.profile ? formatFormalName(state.profile.name) : "Unset Profile",
       id: state.profile ? state.profile.id : "N/A"
     });
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
@@ -2584,7 +2642,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     Object.keys(groups).sort().reverse().forEach(function (dateKey) {
       html += '<div class="day-group"><div class="day-head"><span>' + dateKey + '</span><span>' + groups[dateKey].length + ' event(s)</span></div>';
       groups[dateKey].forEach(function (item) {
-        html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(item.title) + '</div><div class="log-meta">' + escapeHtml(item.attendee) + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(item.time) + '</div><span class="badge badge-sky">Checked In</span></div></div>';
+        html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(item.title) + '</div><div class="log-meta">' + escapeHtml(formatFormalName(item.attendee)) + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(item.time) + '</div><span class="badge badge-sky">Checked In</span></div></div>';
       });
       html += '</div>';
     });
@@ -2595,13 +2653,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (!state.eventLogs.length) return;
     var lines = ["Date,Time,Event Title,Attendee Name,Member ID"];
     state.eventLogs.forEach(function (r) {
-      lines.push([r.date, r.time, csvCell(r.title), csvCell(r.attendee), csvCell(r.id)].join(","));
+      lines.push([r.date, r.time, csvCell(r.title), csvCell(formatFormalName(r.attendee)), csvCell(r.id)].join(","));
     });
     downloadCsv(lines.join("\n"), "LogMe_Event_Attendance_" + getDateStamp(new Date()) + ".csv");
   });
 
   /* =========================================================
-     10. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
+     11. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
      ========================================================= */
   var currentSetupCode = "";
 
@@ -2771,7 +2829,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       date: getDateStamp(now),
       time: getTimeStamp(now),
       role: entryObj.role,
-      name: entryObj.name,
+      name: formatFormalName(entryObj.name),
       id: entryObj.id || "VISITOR",
       status: entryObj.status,
       terminal: state.terminal ? state.terminal.name : "Desk"
@@ -2792,16 +2850,17 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
     var win = parseInt(parts[2], 10);
     var role = parts[3];
-    var name = parts[4];
+    var rawName = parts[4];
     var idVal = parts[5];
     var csum = parts[6];
 
-    var base = win + "|" + role + "|" + name + "|" + idVal;
+    var base = win + "|" + role + "|" + rawName + "|" + idVal;
     if (makeChecksum(base) !== csum) {
       showBanner(banner, "alert-err", "<b>Tampered Pass:</b> Cryptographic checksum mismatch.");
       return;
     }
 
+    var name = formatFormalName(rawName);
     var curWin = Math.floor(Date.now() / 10000);
     if (Math.abs(curWin - win) > 1) {
       showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is older than 10 seconds. Ask the user to show their live screen.");
@@ -2861,7 +2920,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   document.getElementById("btnSaveWalkin").addEventListener("click", function () {
-    var wName = document.getElementById("inpWalkinName").value.trim().toUpperCase();
+    var wName = formatFormalName(inpWalkinName.value);
+    inpWalkinName.value = wName;
     var wId = normalizeId(document.getElementById("inpWalkinId").value);
     var banner = document.getElementById("deskScanBanner");
     if (!wName) {
@@ -2886,7 +2946,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       status: state.walkinRole === "VISITOR" ? "Visitor (Manual)" : (check.ok ? "Verified (Manual)" : check.status)
     });
 
-    document.getElementById("inpWalkinName").value = "";
+    inpWalkinName.value = "";
     document.getElementById("inpWalkinId").value = "";
     showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>Manual Check-In Saved at " + escapeHtml(rec.time) + ":</b> " + escapeHtml(rec.name));
   });
@@ -2943,7 +3003,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
         html += '<div class="log-item">' +
           '<div class="log-main">' +
-            '<div class="log-name">' + escapeHtml(item.name) + '</div>' +
+            '<div class="log-name">' + escapeHtml(formatFormalName(item.name)) + '</div>' +
             '<div class="log-meta">' + escapeHtml(item.role) + ' &middot; ' + escapeHtml(displayId) + '</div>' +
           '</div>' +
           '<div class="log-right">' +
@@ -2985,7 +3045,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       lines.push([
         r.date,
         r.time,
-        csvCell(r.name),
+        csvCell(formatFormalName(r.name)),
         csvCell(r.role),
         csvCell(r.id),
         csvCell(r.status),
@@ -2996,7 +3056,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   /* =========================================================
-     11. SETTINGS MODAL CONTROLS
+     12. SETTINGS MODAL CONTROLS
      ========================================================= */
   var settingsModal = document.getElementById("settingsModal");
   document.getElementById("btnSettings").addEventListener("click", function () {
