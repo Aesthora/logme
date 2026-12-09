@@ -709,7 +709,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-sky" id="dispTerminalCodeBadge" style="display:none;font-family:ui-monospace,monospace;"></span>
             <button type="button" class="btn btn-secondary btn-sm" id="btnToggleShowTermCode">Show Code</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnCycleScanCooldown" title="Cycle Scan Cooldown">Cooldown: 20s</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCycleScanCooldown" title="Cycle Scan Cooldown">Cooldown: 10s</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnToggleDeskCam">Start Scanner</button>
           </div>
         </div>
@@ -1455,7 +1455,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     lastEventQrWindow: -1,
     latestEventPayload: "",
     recentScanCache: {},
-    scanCooldownSec: 20
+    scanCooldownSec: 10
   };
 
   var terminalWorkspace = document.getElementById("terminalWorkspace");
@@ -1579,9 +1579,9 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
   if (btnCycleScanCooldown) {
     btnCycleScanCooldown.addEventListener("click", function () {
-      if (state.scanCooldownSec === 20) state.scanCooldownSec = 10;
-      else if (state.scanCooldownSec === 10) state.scanCooldownSec = 0;
-      else state.scanCooldownSec = 20;
+      if (state.scanCooldownSec === 10) state.scanCooldownSec = 20;
+      else if (state.scanCooldownSec === 20) state.scanCooldownSec = 0;
+      else state.scanCooldownSec = 10;
       syncCooldownLabel();
     });
   }
@@ -1844,6 +1844,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (trimmed === lastEvRaw && nowSeen - lastEvSeen < 2500) { lastEvSeen = nowSeen; return; }
     lastEvRaw = trimmed; lastEvSeen = nowSeen;
     var parts = trimmed.split("|");
+    if (parts[0] === "LOGME" && parts[1] === "v1") {
+      showBanner(banner, "alert-err", "<b>Not an Event QR:</b> Personal QR passes cannot be scanned in Scan Event QR.");
+      return;
+    }
     if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
       var mode = parts[2], title = "";
       if (mode === "STATIC" && parts.length === 5) {
@@ -1857,7 +1861,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       logEventAttendance(title);
       return;
     }
-    logEventAttendance(/^EVT-\d+$/i.test(trimmed) ? ("Event (" + trimmed.toUpperCase() + ")") : trimmed);
+    if (/^EVT-\d+$/i.test(trimmed)) {
+      logEventAttendance("Event (" + trimmed.toUpperCase() + ")");
+      return;
+    }
+    showBanner(banner, "alert-err", "<b>Invalid Event QR:</b> Only organizer Event QR codes are accepted here.");
   }
 
   document.getElementById("btnToggleEventCam").addEventListener("click", function () { startScanner("event", processEventQrPayload); });
@@ -2130,14 +2138,19 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var personOrCodeKey = role + "|" + idVal + "|" + name.toLowerCase();
     var nowScanMs = Date.now();
     var cooldownMs = state.scanCooldownSec * 1000;
+    if (state.lastScannedPersonKey && state.lastScannedPersonKey !== personOrCodeKey && banner.classList.contains("alert-warn")) {
+      banner.className = "alert-banner";
+      banner.innerHTML = "";
+    }
     if (cooldownMs > 0 && state.recentScanCache[personOrCodeKey] && (nowScanMs - state.recentScanCache[personOrCodeKey]) < cooldownMs) {
-      var waitSec = Math.ceil((cooldownMs - (nowScanMs - state.recentScanCache[personOrCodeKey])) / 1000);
-      var cdMsg = "<b>Cooldown Active (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> was already scanned. Wait <b>" + waitSec + "s</b> before scanning again.";
-      if (banner.innerHTML !== cdMsg || !banner.classList.contains("show")) {
-        showBanner(banner, "alert-warn", cdMsg);
+      var cdMsg = "<b>Cooldown (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> already scanned.";
+      if (!banner.classList.contains("show") || banner.innerHTML !== cdMsg) {
+        banner.className = "alert-banner alert-warn show";
+        banner.innerHTML = cdMsg;
       }
       return;
     }
+    state.lastScannedPersonKey = personOrCodeKey;
     state.recentScanCache[personOrCodeKey] = nowScanMs;
 
     var check = evaluateMembership(role, idVal);
