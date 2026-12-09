@@ -1,0 +1,3440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LogMe — Digital Logbook</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — MIDNIGHT COBALT & ELECTRIC INDIGO (STRICTLY ZERO GREEN)
+       ========================================================================== */
+    :root {
+      --bg-obsidian: #04060b;
+      --bg-deep-navy: #070d1d;
+      --bg-sapphire: #0f2147;
+      --surface-glass: rgba(15, 23, 42, 0.74);
+      --border-cobalt: rgba(96, 165, 250, 0.22);
+      --border-cobalt-strong: rgba(96, 165, 250, 0.48);
+      --cobalt: #3b82f6;
+      --indigo: #4f46e5;
+      --ice-blue: #60a5fa;
+      --ice-light: #93c5fd;
+      --sky-verified: #38bdf8;
+      --amber-warn: #f59e0b;
+      --coral-error: #f43f5e;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      background-image: radial-gradient(circle at 50% 0%, #0f2147 0%, #070d1d 48%, #04060b 100%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Elevated Glassmorphic Surface */
+    .glass-card {
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-cobalt);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 18px 44px rgba(2, 6, 23, 0.56);
+    }
+
+    /* Primary Cobalt-to-Indigo Gradient Action Button */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--cobalt) 0%, var(--indigo) 100%);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 26px rgba(59, 130, 246, 0.32);
+      transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 12px 30px rgba(79, 70, 229, 0.42);
+    }
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    /* Secondary Ice-Blue Outline Button */
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      color: var(--ice-light);
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .btn-secondary:hover {
+      background: rgba(59, 130, 246, 0.24);
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+
+    /* Form Controls & Custom Glassmorphic Select */
+    .field-group {
+      margin-bottom: 14px;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .field-label .req {
+      color: var(--coral-error);
+    }
+    .field-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-cobalt);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .field-input::placeholder {
+      color: rgba(148, 163, 184, 0.55);
+    }
+    .field-input:focus {
+      outline: none;
+      border-color: var(--cobalt);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Styled <select> Dropdown for Date Filter */
+    .field-select-pill {
+      padding: 7px 34px 7px 13px;
+      border-radius: 999px;
+      background-color: rgba(4, 6, 11, 0.88);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2360a5fa' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+      background-size: 14px 14px;
+      border: 1px solid var(--border-cobalt);
+      color: var(--text-primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      cursor: pointer;
+      color-scheme: dark;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .field-select-pill option {
+      background-color: #070d1d;
+      color: #f8fafc;
+    }
+    .field-select-pill:focus {
+      outline: none;
+      border-color: var(--cobalt);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    /* Inline Feedback Alerts */
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+    .alert-error {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: var(--coral-error);
+    }
+    .alert-success {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--sky-verified);
+    }
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: var(--amber-warn);
+    }
+
+    /* ==========================================================================
+       2. SCREEN 1 — ONBOARDING SPLASH
+       ========================================================================== */
+    .onboarding-wrap {
+      min-height: 100vh;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 36px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .onboarding-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .emblem-stage {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    @keyframes ringBreathe {
+      0%, 100% { transform: scale(1); opacity: 0.4; }
+      50% { transform: scale(1.05); opacity: 0.92; }
+    }
+
+    .ring-outer {
+      position: absolute;
+      width: 176px;
+      height: 176px;
+      border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.18);
+      animation: ringBreathe 4.2s infinite ease-in-out 1.1s;
+      pointer-events: none;
+    }
+
+    .ring-inner {
+      position: absolute;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      animation: ringBreathe 4.2s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .squircle-88 {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+      box-shadow: 0 16px 38px rgba(59, 130, 246, 0.44), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 2.55rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .brand-subtitle {
+      margin-top: 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--ice-blue);
+    }
+
+    .brand-tagline {
+      margin: 20px 0 6px;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .brand-desc {
+      margin: 0;
+      max-width: 340px;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .role-stack {
+      width: 100%;
+      margin-top: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: left;
+    }
+
+    .role-card {
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-cobalt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .role-card:hover, .role-card:focus-visible {
+      border-color: rgba(96, 165, 250, 0.56);
+      background: rgba(23, 37, 72, 0.84);
+      box-shadow: 0 14px 34px rgba(59, 130, 246, 0.24);
+      outline: none;
+    }
+    .role-card:active {
+      transform: scale(0.985);
+    }
+
+    .role-card-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .role-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      color: var(--ice-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .role-card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .role-card-sub {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .onboarding-footer {
+      padding-top: 24px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       3. STICKY HEADER & SETTINGS MODAL
+       ========================================================================== */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(4, 6, 11, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-cobalt);
+    }
+
+    .header-inner {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 11px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .squircle-32 {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .mode-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      color: var(--ice-light);
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: var(--sky-verified);
+      white-space: nowrap;
+    }
+
+    .offline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sky-verified);
+      animation: dotPulse 2.2s infinite ease-in-out;
+    }
+
+    .gear-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-cobalt);
+      color: var(--ice-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease, border-color 0.16s ease;
+    }
+    .gear-btn:hover {
+      background: rgba(30, 58, 138, 0.45);
+      border-color: var(--border-cobalt-strong);
+    }
+
+    /* ==========================================================================
+       4. MODE A: "LOG ENTRY" (3-ROLE FORM & LIVE ROTATING QR PASS)
+       ========================================================================== */
+    .logger-container {
+      max-width: 460px;
+      margin: 0 auto;
+      padding: 20px 16px 56px;
+    }
+
+    .card-pad {
+      padding: 22px;
+    }
+
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .section-sub {
+      margin: 0 0 18px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .badge-chip {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: var(--ice-light);
+      white-space: nowrap;
+    }
+
+    /* 3 Role Selector Pills */
+    .role-tabs-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .role-tab-btn {
+      text-align: center;
+      padding: 11px 8px;
+      border-radius: 14px;
+      background: rgba(4, 6, 11, 0.78);
+      border: 1px solid var(--border-cobalt);
+      transition: all 0.16s ease;
+    }
+    .role-tab-btn:hover {
+      border-color: var(--border-cobalt-strong);
+    }
+    .role-tab-btn.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.24) 0%, rgba(79, 70, 229, 0.24) 100%);
+      border: 2px solid var(--cobalt);
+      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.2);
+    }
+    .role-tab-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      line-height: 1.25;
+    }
+    .role-tab-btn.active .role-tab-name {
+      color: var(--text-primary);
+    }
+
+    /* 2-Column Settings Grid */
+    .settings-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
+    }
+
+    .role-pill-btn {
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: rgba(4, 6, 11, 0.75);
+      border: 1px solid var(--border-cobalt);
+      transition: all 0.16s ease;
+    }
+    .role-pill-btn:hover {
+      border-color: var(--border-cobalt-strong);
+    }
+    .role-pill-btn.active {
+      background: rgba(59, 130, 246, 0.18);
+      border: 2px solid var(--cobalt);
+    }
+    .role-pill-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .role-pill-hint {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .role-pill-btn.active .role-pill-hint {
+      color: var(--ice-light);
+    }
+
+    /* Live Rotating QR Pass Card */
+    .pass-card {
+      overflow: hidden;
+    }
+
+    .pass-topbar {
+      padding: 13px 18px;
+      background: rgba(59, 130, 246, 0.08);
+      border-bottom: 1px solid var(--border-cobalt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pass-body {
+      padding: 20px;
+      text-align: center;
+    }
+
+    .pass-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-cobalt);
+    }
+
+    .avatar-initials {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      color: var(--ice-light);
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .identity-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .identity-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .identity-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .verified-tag {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--sky-verified);
+      flex-shrink: 0;
+    }
+
+    .identity-sub {
+      font-size: 0.78rem;
+      color: var(--ice-light);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* White-Padded (16px Quiet Zone) 220x220px QR Canvas Frame */
+    .qr-white-frame {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 14px 34px rgba(2, 6, 23, 0.65);
+    }
+
+    canvas#qrCanvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Rotating Code & Countdown Ring Box */
+    .token-sync-box {
+      margin-top: 20px;
+      padding: 13px 15px;
+      border-radius: 16px;
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-cobalt);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .token-label {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .token-digits {
+      display: inline-block;
+      margin-top: 2px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--sky-verified);
+    }
+
+    @keyframes tickPop {
+      0% { transform: scale(0.94); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .tick-pop {
+      animation: tickPop 0.2s ease-out;
+    }
+
+    .ring-widget {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ring-widget svg {
+      width: 48px;
+      height: 48px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-seconds {
+      position: absolute;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pass-footnote {
+      margin: 14px 0 0;
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       5. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
+       ========================================================================== */
+    .scanner-container {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+
+    .gate-card {
+      max-width: 450px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .lock-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      color: var(--ice-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .drawer-divider {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-cobalt);
+    }
+
+    .drawer-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ice-blue);
+      padding: 4px 0;
+    }
+    .drawer-toggle:hover {
+      color: var(--ice-light);
+    }
+
+    .drawer-panel {
+      margin-top: 12px;
+      padding: 15px;
+      border-radius: 16px;
+      background: rgba(4, 6, 11, 0.9);
+      border: 1px solid var(--border-cobalt);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Workspace Top Sub-Nav */
+    .workspace-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .subtab-group {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 16px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-cobalt);
+      gap: 4px;
+    }
+
+    .subtab-btn {
+      padding: 8px 15px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+    .subtab-btn:hover {
+      color: var(--text-primary);
+    }
+    .subtab-btn.active {
+      background: var(--cobalt);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+    }
+
+    .count-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(59, 130, 246, 0.22);
+      color: var(--ice-light);
+    }
+    .subtab-btn.active .count-pill {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .terminal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-cobalt);
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* 250x250 Square Viewfinder */
+    .scanner-box-wrap {
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    .viewfinder-frame {
+      position: relative;
+      width: 250px;
+      height: 250px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: #04060b;
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 24px rgba(2, 6, 23, 0.9);
+    }
+
+    .viewfinder-frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 16px; opacity: 0.35; }
+      50% { top: 230px; opacity: 0.95; }
+    }
+
+    .scan-line {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cobalt), var(--ice-light), var(--cobalt), transparent);
+      box-shadow: 0 0 12px rgba(96, 165, 250, 0.95);
+      animation: scanSweep 2.4s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .bracket {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-color: var(--ice-blue);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .bracket-tl { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-top-left-radius: 7px; }
+    .bracket-tr { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-top-right-radius: 7px; }
+    .bracket-bl { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-bottom-left-radius: 7px; }
+    .bracket-br { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-bottom-right-radius: 7px; }
+
+    .camera-standby {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 18px;
+    }
+
+    .camera-icon-wrap {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      color: var(--ice-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .scan-readout-grid {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(56, 189, 248, 0.24);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 12px;
+      font-size: 0.74rem;
+      color: var(--text-primary);
+    }
+
+    .scan-readout-item span {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    /* 3-Role Pills for Manual Walk-In Drawer */
+    .walkin-role-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .walkin-pill {
+      padding: 8px 6px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-cobalt);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+    .walkin-pill:hover {
+      color: var(--text-primary);
+      border-color: var(--border-cobalt-strong);
+    }
+    .walkin-pill.active {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--cobalt);
+      color: var(--ice-light);
+    }
+
+    /* ==========================================================================
+       6. LOGBOOK RECORDS (KPIS, TOOLBAR & DAY-SEPARATED CARDS)
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    @media (min-width: 640px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .kpi-card {
+      padding: 16px;
+      border-radius: 18px;
+    }
+    .kpi-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+    .kpi-value {
+      margin-top: 5px;
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .kpi-value.accent {
+      color: var(--sky-verified);
+    }
+
+    .toolbar-card {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .toolbar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-cobalt);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .date-filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-picker-input {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-cobalt);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color-scheme: dark;
+    }
+    .date-picker-input:focus {
+      outline: none;
+      border-color: var(--cobalt);
+    }
+
+    .search-input {
+      width: 100%;
+      max-width: 260px;
+      padding: 8px 13px;
+      border-radius: 12px;
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-cobalt);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+    }
+    @media (max-width: 639px) {
+      .search-input {
+        max-width: 100%;
+      }
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--cobalt);
+    }
+
+    /* Day Cards */
+    .day-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .day-card {
+      overflow: hidden;
+    }
+
+    .day-card-header {
+      padding: 13px 18px;
+      background: rgba(59, 130, 246, 0.08);
+      border-bottom: 1px solid var(--border-cobalt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-title-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .day-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .today-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: var(--sky-verified);
+    }
+
+    .entry-count-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-cobalt);
+      color: var(--ice-light);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.records-table {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.records-table th {
+      padding: 10px 16px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-secondary);
+      background: rgba(4, 6, 11, 0.6);
+      border-bottom: 1px solid rgba(96, 165, 250, 0.15);
+    }
+
+    table.records-table td {
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      border-bottom: 1px solid rgba(96, 165, 250, 0.1);
+      vertical-align: middle;
+    }
+
+    table.records-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.records-table tbody tr:hover {
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .role-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      color: var(--ice-light);
+      white-space: nowrap;
+    }
+
+    .method-tag-qr {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: var(--sky-verified);
+      white-space: nowrap;
+    }
+
+    .method-tag-walkin {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(79, 70, 229, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.3);
+      color: var(--ice-light);
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 44px 20px;
+      text-align: center;
+    }
+
+    /* ==========================================================================
+       7. SETTINGS MODAL & NON-BLOCKING TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      background: var(--bg-deep-navy);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-cobalt);
+    }
+
+    .modal-close-btn {
+      padding: 5px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .settings-section {
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(4, 6, 11, 0.85);
+      border: 1px solid var(--border-cobalt);
+      margin-top: 12px;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-warn-outline {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      color: var(--amber-warn);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-danger-outline {
+      padding: 7px 12px;
+      border-radius: 10px;
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.36);
+      color: var(--coral-error);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn-confirm-warn {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--amber-warn);
+      color: #04060b;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .btn-confirm-danger {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--coral-error);
+      color: #ffffff;
+      font-size: 0.74rem;
+      font-weight: 800;
+    }
+
+    .btn-cancel-mini {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      z-index: 60;
+      max-width: 92vw;
+      padding: 11px 18px;
+      border-radius: 14px;
+      background: var(--bg-deep-navy);
+      border: 1px solid var(--border-cobalt-strong);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.75);
+      transition: transform 0.22s ease;
+      text-align: center;
+    }
+    .toast-banner.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#04060b" />
+</head>
+<body>
+
+  <!-- ==========================================================================
+       SCREEN 1: ROLE ONBOARDING SPLASH
+       ========================================================================== -->
+  <section id="screenOnboarding" class="onboarding-wrap">
+    <div class="onboarding-center">
+      <!-- 88x88px Rounded Squircle Emblem + 132px & 176px Breathing Rings -->
+      <div class="emblem-stage">
+        <div class="ring-outer"></div>
+        <div class="ring-inner"></div>
+        <div class="squircle-88">
+          <svg width="46" height="46" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 18V13C12 11.8954 12.8954 11 14 11H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M33 11H38C39.1046 11 40 11.8954 40 13V18" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M12 34V39C12 40.1046 12.8954 41 14 41H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M19 18V31H24" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27.5 31.5L32 36L41.5 25" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <h1 class="brand-title">LogMe</h1>
+      <div class="brand-subtitle">DIGITAL LOGBOOK</div>
+
+      <h2 class="brand-tagline">Scan. Verify. Be Logged!</h2>
+      <p class="brand-desc">
+        Offline rotating QR passes. No internet, no lines at the desk.
+      </p>
+
+      <!-- Two Glassmorphic Role Cards -->
+      <div class="role-stack">
+        <!-- Card 1: Log Entry -->
+        <button type="button" class="role-card" onclick="selectAppMode('logger')">
+          <div class="role-card-left">
+            <div class="role-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <path d="M14 14h3v3h-3z"/>
+                <path d="M20 14v3h-3"/>
+                <path d="M14 20h7"/>
+              </svg>
+            </div>
+            <div>
+              <div class="role-card-title">Log Entry</div>
+              <div class="role-card-sub">Generate your personal QR pass to record your visit.</div>
+            </div>
+          </div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+
+        <!-- Card 2: Verify & Log -->
+        <button type="button" class="role-card" onclick="selectAppMode('scanner')">
+          <div class="role-card-left">
+            <div class="role-icon-box">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <div>
+              <div class="role-card-title">Verify &amp; Log</div>
+              <div class="role-card-sub">Scan incoming passes and view daily logbook records.</div>
+            </div>
+          </div>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <footer class="onboarding-footer">
+      You can switch later in Settings.
+    </footer>
+  </section>
+
+  <!-- ==========================================================================
+       STICKY TOP BAR
+       ========================================================================== -->
+  <header id="stickyHeader" class="sticky-header hidden">
+    <div class="header-inner">
+      <div class="header-brand">
+        <div class="squircle-32">
+          <svg width="18" height="18" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+            <path d="M12 18V13C12 11.8954 12.8954 11 14 11H19" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+            <path d="M33 11H38C39.1046 11 40 11.8954 40 13V18" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+            <path d="M12 34V39C12 40.1046 12.8954 41 14 41H19" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+            <path d="M19 18V31H24" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27.5 31.5L32 36L41.5 25" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="header-title">LogMe</span>
+        <span id="headerModePill" class="mode-pill">Log Entry</span>
+      </div>
+
+      <div class="header-actions">
+        <span class="offline-pill">
+          <span class="offline-dot"></span>
+          Offline Ready
+        </span>
+        <button type="button" class="gear-btn" onclick="openSettingsModal()" aria-label="Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       MODE A: "LOG ENTRY" (STREAMLINED 3-ROLE FORM & LIVE ROTATING QR PASS)
+       ========================================================================== -->
+  <main id="screenLogger" class="logger-container hidden">
+    <!-- Entry Pass Form Card -->
+    <div id="loggerFormCard" class="glass-card card-pad">
+      <div class="section-header-row">
+        <h2 class="section-title">Log Entry Pass</h2>
+        <span class="mono badge-chip">10s Live QR</span>
+      </div>
+      <p class="section-sub">
+        Select your role and enter your details below to generate your rotating offline QR pass.
+      </p>
+
+      <!-- Three Role Selector Pills: Student, Instructor / Staff, Visitor -->
+      <label class="field-label">Select Role</label>
+      <div class="role-tabs-3">
+        <button type="button" id="tabRoleStudent" class="role-tab-btn active" onclick="setEntryRole('Student')">
+          <div class="role-tab-name">Student</div>
+        </button>
+
+        <button type="button" id="tabRoleStaff" class="role-tab-btn" onclick="setEntryRole('Instructor / Staff')">
+          <div class="role-tab-name">Instructor / Staff</div>
+        </button>
+
+        <button type="button" id="tabRoleVisitor" class="role-tab-btn" onclick="setEntryRole('Visitor')">
+          <div class="role-tab-name">Visitor</div>
+        </button>
+      </div>
+
+      <!-- Full Name (Always Shown & Required) -->
+      <div class="field-group">
+        <label for="inputFullName" class="field-label">
+          Full Name <span class="req">*</span>
+        </label>
+        <input type="text" id="inputFullName" class="field-input" placeholder="Enter your full name" autocomplete="name"
+               onkeydown="if(event.key==='Enter' && activeEntryRole==='Visitor') handleGenerateEntryPass()" />
+      </div>
+
+      <!-- Student ID / Staff ID (Required for Student & Instructor / Staff; Hidden for Visitor) -->
+      <div id="groupMemberId" class="field-group" style="margin-bottom: 18px;">
+        <label id="labelMemberId" for="inputMemberId" class="field-label">
+          Student ID <span class="req">*</span>
+        </label>
+        <input type="text" id="inputMemberId" class="field-input mono" placeholder="Enter your student ID"
+               onkeydown="if(event.key==='Enter') handleGenerateEntryPass()" />
+      </div>
+
+      <div id="loggerFormError" class="alert-box alert-error hidden" style="margin-bottom: 14px;"></div>
+
+      <button type="button" class="btn-primary" style="width: 100%; margin-top: 4px;" onclick="handleGenerateEntryPass()">
+        Generate Live QR Pass
+      </button>
+    </div>
+
+    <!-- Live Rotating Pass Card -->
+    <div id="loggerPassCard" class="glass-card pass-card hidden">
+      <div class="pass-topbar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span id="passRoleBadge" class="badge-chip">STUDENT</span>
+          <span id="passClockText" class="mono" style="font-size: 0.76rem; color: var(--text-secondary);">00:00:00</span>
+        </div>
+
+        <button type="button" class="btn-secondary" style="padding: 6px 11px; font-size: 0.74rem;" onclick="openEditDetails()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Edit Details
+        </button>
+      </div>
+
+      <div class="pass-body">
+        <div class="pass-identity">
+          <div id="passInitialsBox" class="avatar-initials">LM</div>
+          <div class="identity-info">
+            <div class="identity-name-row">
+              <div id="passPersonName" class="identity-name"></div>
+              <span id="passVerifiedChip" class="verified-tag hidden">MEMBER</span>
+            </div>
+            <div id="passIdLine" class="identity-sub mono"></div>
+          </div>
+        </div>
+
+        <!-- White-Padded (16px Quiet Zone) 220x220px Offline Reed-Solomon QR Canvas -->
+        <div class="qr-white-frame">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+        </div>
+
+        <!-- 6-Digit Rotating Verification Code + 60fps SVG Countdown Ring -->
+        <div class="token-sync-box">
+          <div>
+            <span class="token-label">Rotating Verification Code</span>
+            <span id="passCodeDigits" class="mono token-digits">--- ---</span>
+          </div>
+
+          <div class="ring-widget">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
+              <circle id="passRingArc" cx="22" cy="22" r="18" fill="none" stroke="#3b82f6" stroke-width="3.5"
+                      stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
+            </svg>
+            <span id="passRingSec" class="mono ring-seconds">10.0s</span>
+          </div>
+        </div>
+
+        <p class="pass-footnote">
+          QR code and verification code refresh automatically every 10 seconds.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==========================================================================
+       MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
+       ========================================================================== -->
+  <main id="screenScanner" class="scanner-container hidden">
+
+    <!-- 1. Unregistered Device Security Gate -->
+    <div id="terminalGateCard" class="glass-card gate-card hidden">
+      <div class="lock-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+
+      <h2 class="section-title" style="margin-bottom: 6px;">Terminal Authorization Required</h2>
+      <p class="section-sub">
+        Public devices cannot scan passes or view logbook records. Pair this terminal using a Terminal Name and a single-use Setup Key.
+      </p>
+
+      <div class="field-group">
+        <label for="inputTerminalName" class="field-label">Terminal Name <span class="req">*</span></label>
+        <input type="text" id="inputTerminalName" class="field-input" placeholder="e.g., Main Entrance Desk" />
+      </div>
+
+      <div class="field-group" style="margin-bottom: 16px;">
+        <label for="inputSetupKey" class="field-label">Setup Key <span class="req">*</span></label>
+        <input type="text" id="inputSetupKey" class="field-input mono" style="text-transform: uppercase;" placeholder="LM-SETUP-XXXX"
+               onkeydown="if(event.key==='Enter') handleRegisterTerminal()" />
+      </div>
+
+      <div id="terminalGateError" class="alert-box alert-error hidden" style="margin-bottom: 14px;"></div>
+
+      <button type="button" class="btn-primary" style="width: 100%;" onclick="handleRegisterTerminal()">
+        Authorize Terminal
+      </button>
+
+      <!-- Collapsible Admin: Generate Single-Use Setup Key -->
+      <div class="drawer-divider">
+        <button type="button" class="drawer-toggle" onclick="toggleAdminGenerator()">
+          <span>Admin Setup Key Generator</span>
+          <svg id="adminDrawerArrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.18s ease;">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+
+        <div id="adminDrawerBody" class="drawer-panel hidden">
+          <p style="margin: 0 0 10px; font-size: 0.74rem; color: var(--text-secondary);">
+            Generates a single-use <span class="mono" style="color: var(--text-primary);">LM-SETUP-XXXX</span> key. Once used to authorize a terminal, it is permanently invalidated.
+          </p>
+          <div class="inline-row">
+            <input type="text" id="generatedSetupKeyField" class="field-input mono" readonly placeholder="LM-SETUP-XXXX" style="padding: 8px 11px; font-size: 0.78rem; color: var(--ice-light);" />
+            <button type="button" class="btn-secondary" style="white-space: nowrap;" onclick="issueOneTimeSetupKey()">
+              Generate Key
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Authorized Terminal Workspace -->
+    <div id="terminalWorkspace" class="hidden">
+      <div class="workspace-bar">
+        <div class="subtab-group">
+          <button type="button" id="subtabScannerBtn" class="subtab-btn active" onclick="switchVerifySubtab('scanner')">
+            QR Scanner
+          </button>
+          <button type="button" id="subtabRecordsBtn" class="subtab-btn" onclick="switchVerifySubtab('records')">
+            <span>Logbook Records</span>
+            <span id="recordsCountBadge" class="mono count-pill">0</span>
+          </button>
+        </div>
+
+        <div class="terminal-pill">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: var(--sky-verified);"></span>
+          <strong id="pairedTerminalLabel" style="color: var(--text-primary);">Main Entrance Desk</strong>
+          <span class="verified-tag">Verified Terminal</span>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 1: QR SCANNER & MANUAL WALK-IN ENTRY -->
+      <div id="panelScannerView" class="scanner-box-wrap">
+        <div class="glass-card card-pad">
+          <div class="section-header-row">
+            <h2 class="section-title">QR Scanner</h2>
+            <span class="badge-chip" style="color: var(--sky-verified); border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.14);">Entry Only</span>
+          </div>
+          <p class="section-sub">
+            Align a rotating LogMe QR pass inside the 250×250 square viewfinder.
+          </p>
+
+          <!-- Centered 250x250px 1:1 Square Viewfinder -->
+          <div class="viewfinder-frame">
+            <video id="scannerVideoEl" class="hidden" playsinline muted></video>
+            <div id="scannerBeamEl" class="scan-line hidden"></div>
+
+            <span class="bracket bracket-tl"></span>
+            <span class="bracket bracket-tr"></span>
+            <span class="bracket bracket-bl"></span>
+            <span class="bracket bracket-br"></span>
+
+            <div id="scannerIdleView" class="camera-standby">
+              <div class="camera-icon-wrap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+              </div>
+              <span class="mono" style="font-size: 0.7rem; font-weight: 700; color: var(--text-primary);">250 × 250 VIEWFINDER</span>
+              <span id="cameraStatusHint" style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 3px;">Rear camera standby</span>
+            </div>
+          </div>
+
+          <!-- Scanner Action Controls -->
+          <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 9px;">
+            <button type="button" id="btnScanLocalPass" class="btn-primary" style="width: 100%; font-size: 0.82rem;" onclick="scanActiveLogEntryPass()">
+              Scan Active Log Entry Pass
+            </button>
+
+            <div class="inline-row">
+              <button type="button" id="btnStartCamera" class="btn-secondary" style="flex: 1;" onclick="startRearCamera()">
+                Start Camera
+              </button>
+              <button type="button" id="btnStopCamera" class="btn-secondary hidden" style="flex: 1; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); color: var(--text-primary);" onclick="stopRearCamera()">
+                Stop Camera
+              </button>
+              <button type="button" id="btnToggleWalkIn" class="btn-secondary" style="flex: 1;" onclick="toggleWalkInDrawer()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                  <circle cx="8.5" cy="7" r="4"/>
+                  <line x1="20" y1="8" x2="20" y2="14"/>
+                  <line x1="23" y1="11" x2="17" y2="11"/>
+                </svg>
+                Manual Walk-In Entry
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Manual Walk-In Entry Form (3 Roles: Full Name + Student/Staff ID) -->
+          <div id="walkInDrawerPanel" class="drawer-panel hidden" style="margin-top: 14px;">
+            <div class="section-header-row" style="margin-bottom: 4px;">
+              <span style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);">Manual Walk-In Entry</span>
+              <button type="button" style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary);" onclick="toggleWalkInDrawer()">
+                Close
+              </button>
+            </div>
+            <p style="margin: 0 0 12px; font-size: 0.74rem; color: var(--text-secondary);">
+              Record entries for visitors or members without a mobile pass.
+            </p>
+
+            <label class="field-label" style="font-size: 0.72rem;">Role</label>
+            <div class="walkin-role-grid-3">
+              <button type="button" id="walkInPillStudent" class="walkin-pill" onclick="setWalkInRole('Student')">Student</button>
+              <button type="button" id="walkInPillStaff" class="walkin-pill" onclick="setWalkInRole('Instructor / Staff')">Instructor / Staff</button>
+              <button type="button" id="walkInPillVisitor" class="walkin-pill active" onclick="setWalkInRole('Visitor')">Visitor</button>
+            </div>
+
+            <div class="field-group" style="margin-bottom: 10px;">
+              <label for="walkInFullName" class="field-label" style="font-size: 0.74rem;">Full Name <span class="req">*</span></label>
+              <input type="text" id="walkInFullName" class="field-input" style="padding: 9px 12px; font-size: 0.82rem;" placeholder="Enter full name"
+                     onkeydown="if(event.key==='Enter' && activeWalkInRole==='Visitor') handleRecordWalkInEntry()" />
+            </div>
+
+            <!-- Walk-In Student / Staff ID (Hidden for Visitor; Required for Student & Instructor / Staff) -->
+            <div id="walkInIdGroup" class="field-group hidden" style="margin-bottom: 12px;">
+              <label id="walkInIdLabel" for="walkInMemberId" class="field-label" style="font-size: 0.74rem;">Student ID <span class="req">*</span></label>
+              <input type="text" id="walkInMemberId" class="field-input mono" style="padding: 9px 12px; font-size: 0.82rem;" placeholder="Enter student ID"
+                     onkeydown="if(event.key==='Enter') handleRecordWalkInEntry()" />
+            </div>
+
+            <div id="walkInErrorBox" class="alert-box alert-error hidden" style="margin-bottom: 10px; padding: 9px 12px; font-size: 0.75rem;"></div>
+
+            <button type="button" class="btn-primary" style="width: 100%; padding: 10px 14px; font-size: 0.8rem;" onclick="handleRecordWalkInEntry()">
+              Record Walk-In Entry
+            </button>
+          </div>
+
+          <!-- Verification Readout Card / Rejection Alert -->
+          <div id="scanResultBanner" class="alert-box hidden" style="margin-top: 14px;"></div>
+
+          <!-- Collapsible Paste Raw QR Payload Drawer -->
+          <div class="drawer-divider">
+            <button type="button" class="drawer-toggle" onclick="toggleManualPayloadDrawer()">
+              <span>Paste Raw QR Payload</span>
+              <svg id="rawDrawerArrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.18s ease;">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+
+            <div id="rawDrawerBody" class="drawer-panel hidden">
+              <textarea id="inputManualPayload" class="field-input mono" rows="2" placeholder="Paste raw LOGME|v1|... payload string" style="font-size: 0.76rem; resize: vertical; margin-bottom: 8px;"></textarea>
+              <button type="button" class="btn-primary" style="width: 100%; padding: 9px 14px; font-size: 0.78rem;" onclick="handleVerifyManualPayload()">
+                Verify Payload
+              </button>
+            </div>
+          </div>
+
+          <!-- Terminal Clock Sync Bar -->
+          <div class="token-sync-box" style="margin-top: 16px;">
+            <div>
+              <span class="token-label">Terminal Clock Sync (<span id="scannerClockText" class="mono">--:--:--</span>)</span>
+              <span id="scannerCodeDigits" class="mono token-digits" style="font-size: 1.2rem;">--- ---</span>
+            </div>
+
+            <div class="ring-widget" style="width: 44px; height: 44px;">
+              <svg viewBox="0 0 44 44" style="width: 44px; height: 44px;" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
+                <circle id="scannerRingArc" cx="22" cy="22" r="18" fill="none" stroke="#3b82f6" stroke-width="3.5"
+                        stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
+              </svg>
+              <span id="scannerRingSec" class="mono ring-seconds" style="font-size: 0.64rem;">10.0s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB 2: LOGBOOK RECORDS -->
+      <div id="panelRecordsView" class="hidden">
+        <!-- 4 KPI Cards -->
+        <div class="kpi-grid">
+          <div class="glass-card kpi-card">
+            <div class="kpi-label">Entries Today</div>
+            <div id="kpiTodayCount" class="mono kpi-value accent">0</div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-label">Total Logged</div>
+            <div id="kpiTotalCount" class="mono kpi-value">0</div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-label">Students &amp; Staff</div>
+            <div id="kpiMembersCount" class="mono kpi-value">0</div>
+          </div>
+          <div class="glass-card kpi-card">
+            <div class="kpi-label">Visitors</div>
+            <div id="kpiVisitorsCount" class="mono kpi-value">0</div>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="glass-card toolbar-card">
+          <div class="toolbar-top">
+            <div>
+              <h2 class="section-title" style="font-size: 1rem;">Logbook Records</h2>
+              <p style="margin: 2px 0 0; font-size: 0.74rem; color: var(--text-secondary);">
+                Day-by-day entries • Exported CSV contains unmasked IDs
+              </p>
+            </div>
+
+            <div class="toolbar-actions">
+              <button type="button" id="btnToggleMaskIds" class="btn-secondary" onclick="toggleMaskIds()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+                <span id="maskIdsLabel">Mask IDs: ON</span>
+              </button>
+
+              <button type="button" class="btn-primary" style="padding: 9px 14px; font-size: 0.78rem;" onclick="exportCsvRecords()">
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-filters">
+            <div class="date-filter-group">
+              <select id="dateFilterSelect" class="field-select-pill" aria-label="Filter entries by date range" onchange="handleDateDropdownChange(this.value)">
+                <option value="ALL">All Days</option>
+                <option value="TODAY">Today</option>
+                <option value="YESTERDAY">Yesterday</option>
+              </select>
+
+              <input type="date" id="datePickerFilter" class="date-picker-input mono" aria-label="Pick specific date" onchange="applyCustomDateFilter(this.value)" />
+            </div>
+
+            <input type="text" id="recordsSearchInput" class="search-input" placeholder="Search name, ID, role, terminal, or method..."
+                   oninput="renderDaySeparatedRecords()" />
+          </div>
+        </div>
+
+        <!-- Day-by-Day Separated Logbook Cards -->
+        <div id="daySeparatedCardsList" class="day-stack"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==========================================================================
+       SETTINGS MODAL (INLINE TWO-STEP CONFIRMATIONS)
+       ========================================================================== -->
+  <div id="settingsModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="settingsModalHeading">
+      <div class="modal-header">
+        <h3 id="settingsModalHeading" class="section-title" style="font-size: 1rem;">Settings</h3>
+        <button type="button" class="modal-close-btn" onclick="closeSettingsModal()">Close</button>
+      </div>
+
+      <!-- Switch Active Mode -->
+      <label class="field-label" style="text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; color: var(--text-secondary);">
+        Active Mode
+      </label>
+      <div class="settings-mode-grid">
+        <button type="button" id="modalModeLoggerBtn" class="role-pill-btn" onclick="switchModeFromSettings('logger')">
+          <div class="role-pill-name">Log Entry</div>
+          <div class="role-pill-hint">Generate personal QR pass</div>
+        </button>
+        <button type="button" id="modalModeScannerBtn" class="role-pill-btn" onclick="switchModeFromSettings('scanner')">
+          <div class="role-pill-name">Verify &amp; Log</div>
+          <div class="role-pill-hint">Scan passes &amp; view logs</div>
+        </button>
+      </div>
+
+      <!-- Terminal Authorization Status -->
+      <div class="settings-section">
+        <div id="terminalStatusRow" class="settings-row">
+          <div>
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">Terminal Authorization</div>
+            <div id="settingsTerminalDesc" style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">Unregistered</div>
+          </div>
+          <button type="button" id="btnPromptUnpair" class="btn-warn-outline hidden" onclick="promptUnpairConfirm()">
+            Unpair Terminal
+          </button>
+        </div>
+
+        <div id="terminalConfirmRow" class="settings-row hidden">
+          <span style="font-size: 0.76rem; font-weight: 700; color: var(--amber-warn);">Unpair this terminal?</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-confirm-warn" onclick="confirmUnpairTerminal()">Confirm</button>
+            <button type="button" class="btn-cancel-mini" onclick="cancelUnpairConfirm()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clear All Local Logbook Records -->
+      <div class="settings-section">
+        <div id="recordsDataRow" class="settings-row">
+          <div>
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary);">Logbook Records</div>
+            <div id="settingsRecordsDesc" style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">0 stored entries</div>
+          </div>
+          <button type="button" class="btn-danger-outline" onclick="promptClearRecordsConfirm()">
+            Clear All Records
+          </button>
+        </div>
+
+        <div id="recordsConfirmRow" class="settings-row hidden">
+          <span style="font-size: 0.76rem; font-weight: 700; color: var(--coral-error);">Erase all local records?</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-confirm-danger" onclick="confirmClearAllRecords()">Confirm</button>
+            <button type="button" class="btn-cancel-mini" onclick="cancelClearRecordsConfirm()">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Blocking Status Toast -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       1. PURE-JS OFFLINE REED-SOLOMON QR MATRIX GENERATOR (VERSIONS 1–6, BYTE
+          MODE, LEVEL L, GF(256), FINDER/ALIGNMENT/TIMING & OPTIMAL MASKING)
+       ========================================================================== */
+    const OfflineQrGenerator = (() => {
+      const GF_EXP = new Uint8Array(512);
+      const GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        GF_EXP[i] = x;
+        GF_LOG[x] = i;
+        x <<= 1;
+        if (x & 0x100) x ^= 0x11d;
+      }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+
+      function gfMul(a, b) {
+        if (a === 0 || b === 0) return 0;
+        return GF_EXP[GF_LOG[a] + GF_LOG[b]];
+      }
+
+      function buildGeneratorPoly(ecLen) {
+        let poly = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const next = new Array(poly.length + 1).fill(0);
+          const factor = GF_EXP[i];
+          for (let j = 0; j < poly.length; j++) {
+            next[j] ^= poly[j];
+            next[j + 1] ^= gfMul(poly[j], factor);
+          }
+          poly = next;
+        }
+        return poly;
+      }
+
+      function computeReedSolomon(dataBytes, ecLen) {
+        const gen = buildGeneratorPoly(ecLen);
+        const rem = new Array(ecLen).fill(0);
+        for (let i = 0; i < dataBytes.length; i++) {
+          const factor = dataBytes[i] ^ rem.shift();
+          rem.push(0);
+          if (factor !== 0) {
+            for (let j = 0; j < ecLen; j++) {
+              rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+        }
+        return rem;
+      }
+
+      // Single-block Error Correction Level L specifications (Versions 1–6)
+      const QR_VERSIONS = {
+        1: { size: 21, dataBytes: 19,  ecBytes: 7,  align: [] },
+        2: { size: 25, dataBytes: 34,  ecBytes: 10, align: [18] },
+        3: { size: 29, dataBytes: 55,  ecBytes: 15, align: [22] },
+        4: { size: 33, dataBytes: 80,  ecBytes: 20, align: [26] },
+        5: { size: 37, dataBytes: 108, ecBytes: 26, align: [30] },
+        6: { size: 41, dataBytes: 136, ecBytes: 36, align: [34] }
+      };
+
+      // Precomputed 15-bit BCH format info strings for Level L (01) + Masks 0–7
+      const FORMAT_BITS_L = [
+        [1,1,1,0,1,1,1,1,1,0,0,0,1,0,0], // Mask 0
+        [1,1,1,0,0,1,0,1,1,1,1,0,0,1,1], // Mask 1
+        [1,1,1,1,1,0,1,1,0,1,0,1,0,1,0], // Mask 2
+        [1,1,1,1,0,0,0,1,0,0,1,1,1,0,1], // Mask 3
+        [1,1,0,0,1,1,0,0,0,1,0,1,1,1,1], // Mask 4
+        [1,1,0,0,0,1,1,0,0,0,1,1,0,0,0], // Mask 5
+        [1,1,0,1,1,0,0,0,1,0,0,0,0,0,1], // Mask 6
+        [1,1,0,1,0,0,1,0,1,1,1,0,1,1,0]  // Mask 7
+      ];
+
+      function maskCondition(maskId, r, c) {
+        switch (maskId) {
+          case 0: return (r + c) % 2 === 0;
+          case 1: return r % 2 === 0;
+          case 2: return c % 3 === 0;
+          case 3: return (r + c) % 3 === 0;
+          case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+          case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+          case 7: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+          default: return false;
+        }
+      }
+
+      function applyFormatBits(mat, n, maskId) {
+        const fmt = FORMAT_BITS_L[maskId];
+        const c1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        const c2 = [[n-1,8],[n-2,8],[n-3,8],[n-4,8],[n-5,8],[n-6,8],[n-7,8],[8,n-8],[8,n-7],[8,n-6],[8,n-5],[8,n-4],[8,n-3],[8,n-2],[8,n-1]];
+        for (let i = 0; i < 15; i++) {
+          mat[c1[i][0]][c1[i][1]] = fmt[i];
+          mat[c2[i][0]][c2[i][1]] = fmt[i];
+        }
+      }
+
+      function evaluatePenalty(mat, n) {
+        let penalty = 0;
+        for (let r = 0; r < n; r++) {
+          let run = 1;
+          for (let c = 1; c < n; c++) {
+            if (mat[r][c] === mat[r][c - 1]) {
+              run++;
+              if (run === 5) penalty += 3;
+              else if (run > 5) penalty += 1;
+            } else {
+              run = 1;
+            }
+          }
+        }
+        for (let c = 0; c < n; c++) {
+          let run = 1;
+          for (let r = 1; r < n; r++) {
+            if (mat[r][c] === mat[r - 1][c]) {
+              run++;
+              if (run === 5) penalty += 3;
+              else if (run > 5) penalty += 1;
+            } else {
+              run = 1;
+            }
+          }
+        }
+        for (let r = 0; r < n - 1; r++) {
+          for (let c = 0; c < n - 1; c++) {
+            const v = mat[r][c];
+            if (v === mat[r][c + 1] && v === mat[r + 1][c] && v === mat[r + 1][c + 1]) {
+              penalty += 3;
+            }
+          }
+        }
+        let darkCount = 0;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (mat[r][c] === 1) darkCount++;
+          }
+        }
+        const pct = (darkCount * 100) / (n * n);
+        const k = Math.floor(Math.abs(pct - 50) / 5);
+        penalty += k * 10;
+        return penalty;
+      }
+
+      function encodeMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        const len = bytes.length;
+        let ver = 6;
+        for (let v = 1; v <= 6; v++) {
+          if (len <= QR_VERSIONS[v].dataBytes - 2) {
+            ver = v;
+            break;
+          }
+        }
+        const spec = QR_VERSIONS[ver];
+        const payload = bytes.slice(0, spec.dataBytes - 2);
+
+        const bits = [];
+        const pushBits = (val, count) => {
+          for (let i = count - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+
+        pushBits(0b0100, 4);
+        pushBits(payload.length, 8);
+        for (let i = 0; i < payload.length; i++) pushBits(payload[i], 8);
+
+        const maxBits = spec.dataBytes * 8;
+        pushBits(0, Math.min(4, maxBits - bits.length));
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let byteVal = 0;
+          for (let j = 0; j < 8; j++) byteVal = (byteVal << 1) | bits[i + j];
+          codewords.push(byteVal);
+        }
+
+        const padBytes = [0xec, 0x11];
+        let padIdx = 0;
+        while (codewords.length < spec.dataBytes) {
+          codewords.push(padBytes[padIdx % 2]);
+          padIdx++;
+        }
+
+        const ec = computeReedSolomon(codewords, spec.ecBytes);
+        const fullStream = [];
+        for (const b of codewords.concat(ec)) {
+          for (let i = 7; i >= 0; i--) fullStream.push((b >>> i) & 1);
+        }
+
+        const n = spec.size;
+        const baseMat = Array.from({ length: n }, () => new Array(n).fill(0));
+        const reserved = Array.from({ length: n }, () => new Array(n).fill(false));
+
+        function placeFinder(r0, c0) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = r0 + r, cc = c0 + c;
+              if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+              reserved[rr][cc] = true;
+              const isBorder = r >= 0 && r <= 6 && c >= 0 && c <= 6 && (r === 0 || r === 6 || c === 0 || c === 6);
+              const isCore = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              baseMat[rr][cc] = (isBorder || isCore) ? 1 : 0;
+            }
+          }
+        }
+
+        placeFinder(0, 0);
+        placeFinder(0, n - 7);
+        placeFinder(n - 7, 0);
+
+        for (const rCenter of spec.align) {
+          for (let r = -2; r <= 2; r++) {
+            for (let c = -2; c <= 2; c++) {
+              const rr = rCenter + r, cc = rCenter + c;
+              reserved[rr][cc] = true;
+              baseMat[rr][cc] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+            }
+          }
+        }
+
+        for (let i = 8; i < n - 8; i++) {
+          reserved[6][i] = true;
+          baseMat[6][i] = i % 2 === 0 ? 1 : 0;
+          reserved[i][6] = true;
+          baseMat[i][6] = i % 2 === 0 ? 1 : 0;
+        }
+
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) {
+            reserved[8][i] = true;
+            reserved[i][8] = true;
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          reserved[8][n - 1 - i] = true;
+          reserved[n - 1 - i][8] = true;
+        }
+        reserved[n - 8][8] = true;
+        baseMat[n - 8][8] = 1;
+
+        let ptr = 0;
+        let upward = true;
+        for (let col = n - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < n; step++) {
+            const r = upward ? n - 1 - step : step;
+            for (let dx = 0; dx < 2; dx++) {
+              const c = col - dx;
+              if (!reserved[r][c]) {
+                baseMat[r][c] = ptr < fullStream.length ? fullStream[ptr++] : 0;
+              }
+            }
+          }
+          upward = !upward;
+        }
+
+        let bestMat = null;
+        let lowestPenalty = Infinity;
+        for (let m = 0; m < 8; m++) {
+          const candidate = baseMat.map(row => row.slice());
+          for (let r = 0; r < n; r++) {
+            for (let c = 0; c < n; c++) {
+              if (!reserved[r][c] && maskCondition(m, r, c)) {
+                candidate[r][c] ^= 1;
+              }
+            }
+          }
+          applyFormatBits(candidate, n, m);
+          const score = evaluatePenalty(candidate, n);
+          if (score < lowestPenalty) {
+            lowestPenalty = score;
+            bestMat = candidate;
+          }
+        }
+
+        return bestMat;
+      }
+
+      function renderCanvas(canvas, text) {
+        const grid = encodeMatrix(text);
+        const modules = grid.length;
+        const cellSize = Math.floor(canvas.width / modules);
+        const offset = Math.floor((canvas.width - modules * cellSize) / 2);
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#04060b";
+        for (let r = 0; r < modules; r++) {
+          for (let c = 0; c < modules; c++) {
+            if (grid[r][c] === 1) {
+              ctx.fillRect(
+                offset + c * cellSize,
+                offset + r * cellSize,
+                cellSize,
+                cellSize
+              );
+            }
+          }
+        }
+      }
+
+      return { renderCanvas };
+    })();
+
+    /* ==========================================================================
+       2. STORAGE KEYS & APPLICATION STATE (ZERO DEMO DATA)
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      APP_MODE: "logme_app_mode_v2",
+      ACTIVE_PASS: "logme_active_pass_v2",
+      TERMINAL: "logme_terminal_v2",
+      ISSUED_KEYS: "logme_issued_keys_v2",
+      USED_KEYS: "logme_used_keys_v2",
+      RECORDS: "logme_records_v2"
+    };
+
+    const VALID_ROLES = ["Student", "Instructor / Staff", "Visitor"];
+    const WINDOW_SEC = 10;
+    const SIGNING_SALT = "LOGME_OFFLINE_CHECKSUM_2026";
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 18; // 113.10
+
+    let currentMode = localStorage.getItem(STORAGE_KEYS.APP_MODE) || null;
+    let activePassProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_PASS) || "null");
+    let terminalCert = JSON.parse(localStorage.getItem(STORAGE_KEYS.TERMINAL) || "null");
+    let issuedKeys = JSON.parse(localStorage.getItem(STORAGE_KEYS.ISSUED_KEYS) || "[]");
+    let usedKeys = JSON.parse(localStorage.getItem(STORAGE_KEYS.USED_KEYS) || "[]");
+
+    let logbookRecords = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || "[]");
+      logbookRecords = Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      logbookRecords = [];
+    }
+
+    let activeEntryRole = activePassProfile && VALID_ROLES.includes(activePassProfile.role)
+      ? activePassProfile.role
+      : "Student";
+    let activeWalkInRole = "Visitor";
+    let activeVerifySubtab = "scanner";
+    let maskIdsActive = true;
+    let activeDateFilter = "ALL";
+
+    const duplicateWindowGuard = {};
+    let cameraStream = null;
+    let barcodeDetector = null;
+    let cameraLoopId = null;
+    let lastCameraPayload = "";
+    let lastCameraTime = 0;
+    let toastTimer = null;
+
+    /* ==========================================================================
+       3. GENERAL UTILITIES
+       ========================================================================== */
+    function showToast(message) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = message;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+      }, 3000);
+    }
+
+    function sanitizePipe(val) {
+      return String(val || "").replace(/\|/g, "/").trim();
+    }
+
+    function isMemberRole(role) {
+      return role === "Student" || role === "Instructor / Staff";
+    }
+
+    function getDateKey(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatFullDateHeading(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString([], {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric"
+      });
+    }
+
+    function formatEntryTime(ts) {
+      return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    // Masks Member IDs like "2022****89" while keeping "VISITOR" clearly readable
+    function maskMemberId(idStr) {
+      if (!idStr || idStr === "-") return "VISITOR";
+      const s = String(idStr);
+      if (s === "VISITOR") return "VISITOR";
+      if (!maskIdsActive || s.length <= 4) return s;
+      const prefix = s.slice(0, Math.min(4, s.length - 2));
+      const suffix = s.slice(-2);
+      return `${prefix}****${suffix}`;
+    }
+
+    function persistLogbookRecords() {
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(logbookRecords));
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ==========================================================================
+       4. 10-SECOND ROTATING DETERMINISTIC HASH & 60FPS SVG RING ANIMATION
+       ========================================================================== */
+    function getEpochWindow(offset = 0) {
+      return Math.floor(Date.now() / 10000) + offset;
+    }
+
+    function computeDeterministicHash(windowIdx, identitySalt = "") {
+      const material = `${SIGNING_SALT}:${windowIdx}:${identitySalt}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < material.length; i++) {
+        const ch = material.charCodeAt(i);
+        h1 ^= ch;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (ch + i);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      const num = Math.abs((h1 ^ (h2 >>> 5)) >>> 0) % 1000000;
+      return String(num).padStart(6, "0");
+    }
+
+    function formatSixDigits(code) {
+      return `${code.slice(0, 3)} ${code.slice(3, 6)}`;
+    }
+
+    function isWindowFresh(windowIdx) {
+      const curr = getEpochWindow(0);
+      const prev = getEpochWindow(-1);
+      return Number(windowIdx) === curr || Number(windowIdx) === prev;
+    }
+
+    let lastRenderedWindow = -1;
+
+    function tickClockAndRings() {
+      const now = Date.now();
+      const clockStr = new Date(now).toLocaleTimeString([], {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+
+      const passClockEl = document.getElementById("passClockText");
+      const scanClockEl = document.getElementById("scannerClockText");
+      if (passClockEl) passClockEl.textContent = clockStr;
+      if (scanClockEl) scanClockEl.textContent = clockStr;
+
+      const winIdx = getEpochWindow(0);
+      const elapsedSec = (now / 1000) % WINDOW_SEC;
+      const remainingSec = Math.max(0, WINDOW_SEC - elapsedSec);
+      const ratio = remainingSec / WINDOW_SEC;
+      const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
+
+      const passSalt = activePassProfile ? `${activePassProfile.memberId}|${activePassProfile.name}` : "";
+      const passCodeText = formatSixDigits(computeDeterministicHash(winIdx, passSalt));
+      const terminalCodeText = formatSixDigits(computeDeterministicHash(winIdx, ""));
+
+      const secText = `${remainingSec.toFixed(1)}s`;
+      const finalThree = remainingSec <= 3.0;
+      const arcStroke = finalThree ? "#f59e0b" : "#3b82f6";
+      const digitColor = finalThree ? "#f59e0b" : "#38bdf8";
+
+      const pDigits = document.getElementById("passCodeDigits");
+      const pArc = document.getElementById("passRingArc");
+      const pSec = document.getElementById("passRingSec");
+      if (pDigits && pArc && pSec) {
+        if (pDigits.textContent !== passCodeText) {
+          pDigits.textContent = passCodeText;
+          pDigits.classList.remove("tick-pop");
+          void pDigits.offsetWidth;
+          pDigits.classList.add("tick-pop");
+        }
+        pDigits.style.color = digitColor;
+        pArc.style.strokeDashoffset = dashOffset.toFixed(2);
+        pArc.style.stroke = arcStroke;
+        pSec.textContent = secText;
+      }
+
+      const sDigits = document.getElementById("scannerCodeDigits");
+      const sArc = document.getElementById("scannerRingArc");
+      const sSec = document.getElementById("scannerRingSec");
+      if (sDigits && sArc && sSec) {
+        if (sDigits.textContent !== terminalCodeText) {
+          sDigits.textContent = terminalCodeText;
+          sDigits.classList.remove("tick-pop");
+          void sDigits.offsetWidth;
+          sDigits.classList.add("tick-pop");
+        }
+        sDigits.style.color = digitColor;
+        sArc.style.strokeDashoffset = dashOffset.toFixed(2);
+        sArc.style.stroke = arcStroke;
+        sSec.textContent = secText;
+      }
+
+      if (winIdx !== lastRenderedWindow) {
+        lastRenderedWindow = winIdx;
+        if (activePassProfile) {
+          drawEntryPassQr();
+        }
+      }
+
+      requestAnimationFrame(tickClockAndRings);
+    }
+
+    /* ==========================================================================
+       5. MODE SWITCHING & SETTINGS MODAL
+       ========================================================================== */
+    function selectAppMode(mode) {
+      currentMode = mode;
+      localStorage.setItem(STORAGE_KEYS.APP_MODE, mode);
+      renderAppShell();
+    }
+
+    function renderAppShell() {
+      const splash = document.getElementById("screenOnboarding");
+      const header = document.getElementById("stickyHeader");
+      const loggerView = document.getElementById("screenLogger");
+      const scannerView = document.getElementById("screenScanner");
+
+      if (!currentMode) {
+        stopRearCamera();
+        splash.classList.remove("hidden");
+        header.classList.add("hidden");
+        loggerView.classList.add("hidden");
+        scannerView.classList.add("hidden");
+        return;
+      }
+
+      splash.classList.add("hidden");
+      header.classList.remove("hidden");
+
+      if (currentMode === "logger") {
+        stopRearCamera();
+        scannerView.classList.add("hidden");
+        loggerView.classList.remove("hidden");
+        document.getElementById("headerModePill").textContent = "Log Entry";
+        initLogEntryView();
+      } else {
+        loggerView.classList.add("hidden");
+        scannerView.classList.remove("hidden");
+        document.getElementById("headerModePill").textContent = "Verify & Log";
+        initVerifyLogView();
+      }
+    }
+
+    function openSettingsModal() {
+      const modal = document.getElementById("settingsModal");
+      document.getElementById("modalModeLoggerBtn").classList.toggle("active", currentMode === "logger");
+      document.getElementById("modalModeScannerBtn").classList.toggle("active", currentMode === "scanner");
+
+      const termDesc = document.getElementById("settingsTerminalDesc");
+      const btnUnpair = document.getElementById("btnPromptUnpair");
+      if (terminalCert && terminalCert.terminalName) {
+        termDesc.textContent = `Paired: ${terminalCert.terminalName}`;
+        btnUnpair.classList.remove("hidden");
+      } else {
+        termDesc.textContent = "Unregistered";
+        btnUnpair.classList.add("hidden");
+      }
+
+      const recDesc = document.getElementById("settingsRecordsDesc");
+      recDesc.textContent = logbookRecords.length === 1
+        ? "1 stored entry"
+        : `${logbookRecords.length} stored entries`;
+
+      cancelUnpairConfirm();
+      cancelClearRecordsConfirm();
+      modal.classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function switchModeFromSettings(mode) {
+      closeSettingsModal();
+      selectAppMode(mode);
+      showToast(mode === "logger" ? "Switched to Log Entry mode." : "Switched to Verify & Log mode.");
+    }
+
+    function promptUnpairConfirm() {
+      document.getElementById("terminalStatusRow").classList.add("hidden");
+      document.getElementById("terminalConfirmRow").classList.remove("hidden");
+    }
+
+    function cancelUnpairConfirm() {
+      document.getElementById("terminalConfirmRow").classList.add("hidden");
+      document.getElementById("terminalStatusRow").classList.remove("hidden");
+    }
+
+    function confirmUnpairTerminal() {
+      stopRearCamera();
+      terminalCert = null;
+      localStorage.removeItem(STORAGE_KEYS.TERMINAL);
+      cancelUnpairConfirm();
+      closeSettingsModal();
+      if (currentMode === "scanner") {
+        initVerifyLogView();
+      }
+      showToast("Terminal unpaired.");
+    }
+
+    function promptClearRecordsConfirm() {
+      document.getElementById("recordsDataRow").classList.add("hidden");
+      document.getElementById("recordsConfirmRow").classList.remove("hidden");
+    }
+
+    function cancelClearRecordsConfirm() {
+      document.getElementById("recordsConfirmRow").classList.add("hidden");
+      document.getElementById("recordsDataRow").classList.remove("hidden");
+    }
+
+    function confirmClearAllRecords() {
+      logbookRecords = [];
+      persistLogbookRecords();
+      refreshRecordsCountBadge();
+      if (currentMode === "scanner") {
+        renderDaySeparatedRecords();
+      }
+      cancelClearRecordsConfirm();
+      closeSettingsModal();
+      showToast("All local logbook records erased.");
+    }
+
+    /* ==========================================================================
+       6. MODE A: "LOG ENTRY" (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       ========================================================================== */
+    const ENTRY_ROLE_CONFIGS = {
+      "Student": {
+        tabId: "tabRoleStudent",
+        isVisitor: false,
+        idLabel: 'Student ID <span class="req">*</span>',
+        idPlaceholder: "Enter your student ID"
+      },
+      "Instructor / Staff": {
+        tabId: "tabRoleStaff",
+        isVisitor: false,
+        idLabel: 'Staff ID <span class="req">*</span>',
+        idPlaceholder: "Enter your staff ID"
+      },
+      "Visitor": {
+        tabId: "tabRoleVisitor",
+        isVisitor: true
+      }
+    };
+
+    function initLogEntryView() {
+      if (activePassProfile) {
+        showLivePassCard();
+      } else {
+        showEntryFormCard(false);
+      }
+    }
+
+    function setEntryRole(role) {
+      activeEntryRole = ENTRY_ROLE_CONFIGS[role] ? role : "Student";
+      document.getElementById("loggerFormError").classList.add("hidden");
+
+      Object.entries(ENTRY_ROLE_CONFIGS).forEach(([rKey, cfg]) => {
+        const el = document.getElementById(cfg.tabId);
+        if (el) el.classList.toggle("active", rKey === activeEntryRole);
+      });
+
+      const cfg = ENTRY_ROLE_CONFIGS[activeEntryRole];
+      const groupId = document.getElementById("groupMemberId");
+
+      if (cfg.isVisitor) {
+        // Visitor: ONLY Full Name (required)
+        groupId.classList.add("hidden");
+      } else {
+        groupId.classList.remove("hidden");
+        document.getElementById("labelMemberId").innerHTML = cfg.idLabel;
+        document.getElementById("inputMemberId").placeholder = cfg.idPlaceholder;
+      }
+    }
+
+    function handleGenerateEntryPass() {
+      const fullName = sanitizePipe(document.getElementById("inputFullName").value);
+      const rawMemberId = sanitizePipe(document.getElementById("inputMemberId").value);
+      const errBox = document.getElementById("loggerFormError");
+      const cfg = ENTRY_ROLE_CONFIGS[activeEntryRole];
+
+      if (!fullName) {
+        errBox.textContent = "Full Name is required.";
+        errBox.classList.remove("hidden");
+        document.getElementById("inputFullName").focus();
+        return;
+      }
+
+      if (!cfg.isVisitor && !rawMemberId) {
+        errBox.textContent = activeEntryRole === "Student"
+          ? "Student ID is required."
+          : "Staff ID is required.";
+        errBox.classList.remove("hidden");
+        document.getElementById("inputMemberId").focus();
+        return;
+      }
+
+      errBox.classList.add("hidden");
+
+      activePassProfile = {
+        role: activeEntryRole,
+        name: fullName,
+        memberId: cfg.isVisitor ? "VISITOR" : rawMemberId.toUpperCase()
+      };
+
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_PASS, JSON.stringify(activePassProfile));
+      showLivePassCard();
+      showToast("Live QR pass generated.");
+    }
+
+    // Encodes compact payload: LOGME|v1|<10s_epoch_window>|<role>|<name>|<id_or_VISITOR>|<deterministic_hash>
+    function buildQrPayloadString(profile) {
+      const win = getEpochWindow(0);
+      const idToken = profile.role === "Visitor" ? "VISITOR" : sanitizePipe(profile.memberId);
+      const hash = computeDeterministicHash(win, `${idToken}|${profile.name}`);
+
+      return [
+        "LOGME",
+        "v1",
+        String(win),
+        sanitizePipe(profile.role),
+        sanitizePipe(profile.name),
+        idToken,
+        hash
+      ].join("|");
+    }
+
+    function drawEntryPassQr() {
+      if (!activePassProfile) return;
+      const canvas = document.getElementById("qrCanvas");
+      if (!canvas) return;
+      OfflineQrGenerator.renderCanvas(canvas, buildQrPayloadString(activePassProfile));
+    }
+
+    function showLivePassCard() {
+      if (!activePassProfile) return;
+      document.getElementById("loggerFormCard").classList.add("hidden");
+      document.getElementById("loggerPassCard").classList.remove("hidden");
+
+      document.getElementById("passRoleBadge").textContent = activePassProfile.role.toUpperCase();
+      const initials = activePassProfile.name
+        .split(" ")
+        .filter(Boolean)
+        .map(part => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+
+      document.getElementById("passInitialsBox").textContent = initials || "LM";
+      document.getElementById("passPersonName").textContent = activePassProfile.name;
+
+      const memberChip = document.getElementById("passVerifiedChip");
+      const idLine = document.getElementById("passIdLine");
+      const isMember = isMemberRole(activePassProfile.role);
+
+      memberChip.classList.toggle("hidden", !isMember);
+
+      if (activePassProfile.role === "Visitor") {
+        idLine.textContent = "ID: VISITOR";
+      } else {
+        const idPrefix = activePassProfile.role === "Student" ? "Student ID" : "Staff ID";
+        idLine.textContent = `${idPrefix}: ${activePassProfile.memberId}`;
+      }
+
+      drawEntryPassQr();
+    }
+
+    function showEntryFormCard(prefill = true) {
+      document.getElementById("loggerPassCard").classList.add("hidden");
+      document.getElementById("loggerFormCard").classList.remove("hidden");
+      document.getElementById("loggerFormError").classList.add("hidden");
+
+      if (prefill && activePassProfile) {
+        const restoredRole = ENTRY_ROLE_CONFIGS[activePassProfile.role] ? activePassProfile.role : "Student";
+        document.getElementById("inputFullName").value = activePassProfile.name || "";
+        document.getElementById("inputMemberId").value =
+          activePassProfile.memberId && activePassProfile.memberId !== "VISITOR"
+            ? activePassProfile.memberId
+            : "";
+        setEntryRole(restoredRole);
+      } else {
+        document.getElementById("inputFullName").value = "";
+        document.getElementById("inputMemberId").value = "";
+        setEntryRole("Student");
+      }
+    }
+
+    function openEditDetails() {
+      showEntryFormCard(true);
+    }
+
+    /* ==========================================================================
+       7. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER & MANUAL WALK-IN)
+       ========================================================================== */
+    function initVerifyLogView() {
+      const gateCard = document.getElementById("terminalGateCard");
+      const workspace = document.getElementById("terminalWorkspace");
+
+      refreshRecordsCountBadge();
+
+      if (!terminalCert || !terminalCert.terminalName) {
+        workspace.classList.add("hidden");
+        gateCard.classList.remove("hidden");
+        document.getElementById("terminalGateError").classList.add("hidden");
+      } else {
+        gateCard.classList.add("hidden");
+        workspace.classList.remove("hidden");
+        document.getElementById("pairedTerminalLabel").textContent = terminalCert.terminalName;
+        refreshScanLocalPassLabel();
+        switchVerifySubtab(activeVerifySubtab);
+      }
+    }
+
+    function toggleAdminGenerator() {
+      const body = document.getElementById("adminDrawerBody");
+      const arrow = document.getElementById("adminDrawerArrow");
+      const opening = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !opening);
+      arrow.style.transform = opening ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function issueOneTimeSetupKey() {
+      const code = Math.floor(1000 + Math.random() * 9000);
+      const setupKey = `LM-SETUP-${code}`;
+      if (!issuedKeys.includes(setupKey)) {
+        issuedKeys.push(setupKey);
+        localStorage.setItem(STORAGE_KEYS.ISSUED_KEYS, JSON.stringify(issuedKeys));
+      }
+      document.getElementById("generatedSetupKeyField").value = setupKey;
+      document.getElementById("inputSetupKey").value = setupKey;
+      document.getElementById("terminalGateError").classList.add("hidden");
+      showToast(`Generated single-use setup key ${setupKey}.`);
+    }
+
+    function handleRegisterTerminal() {
+      const termName = document.getElementById("inputTerminalName").value.trim();
+      const keyVal = document.getElementById("inputSetupKey").value.trim().toUpperCase();
+      const errBox = document.getElementById("terminalGateError");
+
+      if (!termName) {
+        errBox.textContent = "Terminal Name is required.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (!/^LM-SETUP-\d{4}$/.test(keyVal)) {
+        errBox.textContent = "Enter a valid LM-SETUP-XXXX setup key.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (usedKeys.includes(keyVal)) {
+        errBox.textContent = `Key ${keyVal} has already been spent and cannot be reused.`;
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      if (!issuedKeys.includes(keyVal)) {
+        errBox.textContent = "Unrecognized setup key. Generate a key in the Admin Setup Key Generator below.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      usedKeys.push(keyVal);
+      localStorage.setItem(STORAGE_KEYS.USED_KEYS, JSON.stringify(usedKeys));
+
+      terminalCert = {
+        terminalName: termName,
+        setupKey: keyVal,
+        pairedAt: Date.now()
+      };
+      localStorage.setItem(STORAGE_KEYS.TERMINAL, JSON.stringify(terminalCert));
+
+      errBox.classList.add("hidden");
+      showToast(`Terminal "${termName}" authorized.`);
+      initVerifyLogView();
+    }
+
+    function switchVerifySubtab(subtab) {
+      activeVerifySubtab = subtab;
+      const btnScan = document.getElementById("subtabScannerBtn");
+      const btnRec = document.getElementById("subtabRecordsBtn");
+      const viewScan = document.getElementById("panelScannerView");
+      const viewRec = document.getElementById("panelRecordsView");
+
+      if (subtab === "scanner") {
+        btnScan.classList.add("active");
+        btnRec.classList.remove("active");
+        viewScan.classList.remove("hidden");
+        viewRec.classList.add("hidden");
+        refreshScanLocalPassLabel();
+      } else {
+        stopRearCamera();
+        btnRec.classList.add("active");
+        btnScan.classList.remove("active");
+        viewRec.classList.remove("hidden");
+        viewScan.classList.add("hidden");
+        renderDaySeparatedRecords();
+      }
+    }
+
+    function refreshScanLocalPassLabel() {
+      const btn = document.getElementById("btnScanLocalPass");
+      if (!btn) return;
+      btn.textContent = (activePassProfile && activePassProfile.name)
+        ? `Scan Active Log Entry Pass (${activePassProfile.name})`
+        : "Scan Active Log Entry Pass";
+    }
+
+    function refreshRecordsCountBadge() {
+      const badge = document.getElementById("recordsCountBadge");
+      if (badge) badge.textContent = String(logbookRecords.length);
+    }
+
+    /* ==========================================================================
+       8. MANUAL WALK-IN ENTRY (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       ========================================================================== */
+    function toggleWalkInDrawer() {
+      const panel = document.getElementById("walkInDrawerPanel");
+      const opening = panel.classList.contains("hidden");
+      panel.classList.toggle("hidden", !opening);
+      if (opening) {
+        setWalkInRole(activeWalkInRole);
+        document.getElementById("walkInErrorBox").classList.add("hidden");
+        document.getElementById("walkInFullName").focus();
+      }
+    }
+
+    function setWalkInRole(role) {
+      activeWalkInRole = VALID_ROLES.includes(role) ? role : "Visitor";
+      document.getElementById("walkInPillStudent").classList.toggle("active", activeWalkInRole === "Student");
+      document.getElementById("walkInPillStaff").classList.toggle("active", activeWalkInRole === "Instructor / Staff");
+      document.getElementById("walkInPillVisitor").classList.toggle("active", activeWalkInRole === "Visitor");
+
+      const idGroup = document.getElementById("walkInIdGroup");
+      const idLabel = document.getElementById("walkInIdLabel");
+      const idInput = document.getElementById("walkInMemberId");
+
+      if (activeWalkInRole === "Visitor") {
+        // Visitor: ONLY Full Name
+        idGroup.classList.add("hidden");
+      } else {
+        idGroup.classList.remove("hidden");
+        idLabel.innerHTML = activeWalkInRole === "Student"
+          ? 'Student ID <span class="req">*</span>'
+          : 'Staff ID <span class="req">*</span>';
+        idInput.placeholder = activeWalkInRole === "Student"
+          ? "Enter student ID"
+          : "Enter staff ID";
+      }
+    }
+
+    function handleRecordWalkInEntry() {
+      if (!terminalCert || !terminalCert.terminalName) {
+        showScanAlert("error", "UNREGISTERED TERMINAL — Authorize this terminal before logging entries.");
+        return;
+      }
+
+      const fullName = sanitizePipe(document.getElementById("walkInFullName").value);
+      const rawId = sanitizePipe(document.getElementById("walkInMemberId").value).toUpperCase();
+      const errBox = document.getElementById("walkInErrorBox");
+
+      if (!fullName) {
+        errBox.textContent = "Full Name is required.";
+        errBox.classList.remove("hidden");
+        document.getElementById("walkInFullName").focus();
+        return;
+      }
+
+      if (activeWalkInRole !== "Visitor" && !rawId) {
+        errBox.textContent = activeWalkInRole === "Student"
+          ? "Student ID is required."
+          : "Staff ID is required.";
+        errBox.classList.remove("hidden");
+        document.getElementById("walkInMemberId").focus();
+        return;
+      }
+
+      errBox.classList.add("hidden");
+
+      const record = {
+        name: fullName,
+        memberId: activeWalkInRole === "Visitor" ? "VISITOR" : rawId,
+        role: activeWalkInRole,
+        method: "Walk-In",
+        terminal: terminalCert.terminalName,
+        timestamp: Date.now()
+      };
+
+      logbookRecords.unshift(record);
+      persistLogbookRecords();
+      refreshRecordsCountBadge();
+
+      document.getElementById("walkInFullName").value = "";
+      document.getElementById("walkInMemberId").value = "";
+      document.getElementById("walkInDrawerPanel").classList.add("hidden");
+
+      showVerifiedReadout(record);
+      renderDaySeparatedRecords();
+      showToast(`Walk-in entry recorded for ${record.name}.`);
+    }
+
+    /* ==========================================================================
+       9. REAR CAMERA SCANNER & QR PASS VERIFICATION
+       ========================================================================== */
+    async function startRearCamera() {
+      const video = document.getElementById("scannerVideoEl");
+      const idle = document.getElementById("scannerIdleView");
+      const beam = document.getElementById("scannerBeamEl");
+      const btnStart = document.getElementById("btnStartCamera");
+      const btnStop = document.getElementById("btnStopCamera");
+      const hint = document.getElementById("cameraStatusHint");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        hint.textContent = "Camera unavailable in browser";
+        showScanAlert("warn", "Camera access is unavailable in this environment. Use 'Scan Active Log Entry Pass', 'Manual Walk-In Entry', or 'Paste Raw QR Payload'.");
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 500 }, height: { ideal: 500 } },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        await video.play();
+
+        video.classList.remove("hidden");
+        idle.classList.add("hidden");
+        beam.classList.remove("hidden");
+        btnStart.classList.add("hidden");
+        btnStop.classList.remove("hidden");
+
+        if ("BarcodeDetector" in window) {
+          barcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+          runCameraScanLoop();
+        } else {
+          showScanAlert("warn", "Rear camera active. Use 'Scan Active Log Entry Pass' or 'Paste Raw QR Payload' if native QR decoding is unsupported.");
+        }
+      } catch (err) {
+        hint.textContent = "Camera permission blocked";
+        showScanAlert("warn", "Rear camera blocked or unavailable. Use 'Scan Active Log Entry Pass', 'Manual Walk-In Entry', or 'Paste Raw QR Payload'.");
+      }
+    }
+
+    async function runCameraScanLoop() {
+      const video = document.getElementById("scannerVideoEl");
+      if (!cameraStream || !barcodeDetector) return;
+
+      try {
+        if (video.readyState >= 2) {
+          const codes = await barcodeDetector.detect(video);
+          if (codes && codes.length > 0) {
+            const raw = codes[0].rawValue;
+            const now = Date.now();
+            if (raw && (raw !== lastCameraPayload || now - lastCameraTime > 2500)) {
+              lastCameraPayload = raw;
+              lastCameraTime = now;
+              processScannedPayload(raw);
+            }
+          }
+        }
+      } catch (e) {
+        // Ignore transient camera frame errors
+      }
+
+      cameraLoopId = requestAnimationFrame(runCameraScanLoop);
+    }
+
+    function stopRearCamera() {
+      if (cameraLoopId) {
+        cancelAnimationFrame(cameraLoopId);
+        cameraLoopId = null;
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById("scannerVideoEl");
+      const idle = document.getElementById("scannerIdleView");
+      const beam = document.getElementById("scannerBeamEl");
+      const btnStart = document.getElementById("btnStartCamera");
+      const btnStop = document.getElementById("btnStopCamera");
+
+      if (video) {
+        video.srcObject = null;
+        video.classList.add("hidden");
+      }
+      if (idle) idle.classList.remove("hidden");
+      if (beam) beam.classList.add("hidden");
+      if (btnStart) btnStart.classList.remove("hidden");
+      if (btnStop) btnStop.classList.add("hidden");
+    }
+
+    function toggleManualPayloadDrawer() {
+      const body = document.getElementById("rawDrawerBody");
+      const arrow = document.getElementById("rawDrawerArrow");
+      const opening = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !opening);
+      arrow.style.transform = opening ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function scanActiveLogEntryPass() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_PASS) || "null");
+      if (!saved || !saved.name) {
+        showScanAlert("error", "No active Log Entry pass found on this device. Switch to Log Entry in Settings first.");
+        return;
+      }
+      activePassProfile = saved;
+      processScannedPayload(buildQrPayloadString(saved));
+    }
+
+    function handleVerifyManualPayload() {
+      const textarea = document.getElementById("inputManualPayload");
+      const raw = textarea.value.trim();
+      if (!raw) {
+        showScanAlert("error", "Paste a LOGME|v1|... payload string to verify.");
+        return;
+      }
+      processScannedPayload(raw);
+      textarea.value = "";
+    }
+
+    // Validates: LOGME|v1|<10s_epoch_window>|<role>|<name>|<id_or_VISITOR>|<deterministic_hash>
+    function processScannedPayload(rawText) {
+      if (!terminalCert || !terminalCert.terminalName) {
+        showScanAlert("error", "UNREGISTERED TERMINAL — Authorize this terminal before scanning passes.");
+        return;
+      }
+
+      const parts = String(rawText || "").trim().split("|");
+      if (parts.length !== 7 || parts[0] !== "LOGME" || parts[1] !== "v1") {
+        showScanAlert("error", "Invalid QR Format — Unrecognized LogMe pass structure.");
+        return;
+      }
+
+      const [, , winStr, role, name, idToken, hash] = parts;
+      const winNum = Number(winStr);
+
+      if (!role || !name || !idToken || Number.isNaN(winNum)) {
+        showScanAlert("error", "Invalid QR Format — Incomplete pass fields.");
+        return;
+      }
+
+      if (!isWindowFresh(winNum)) {
+        showScanAlert("error", "Pass Expired — Ask Visitor to Refresh");
+        return;
+      }
+
+      const expectedHash = computeDeterministicHash(winNum, `${idToken}|${name}`);
+      if (hash !== expectedHash) {
+        showScanAlert("error", "Pass Verification Failed — Invalid pass signature.");
+        return;
+      }
+
+      // 10-second duplicate-scan guard per person/ID
+      const activeWin = getEpochWindow(0);
+      const personIdentityKey = idToken !== "VISITOR" ? idToken : `VISITOR:${name.toLowerCase()}`;
+      const guardKey = `${personIdentityKey}:${activeWin}`;
+
+      if (duplicateWindowGuard[guardKey]) {
+        showScanAlert("error", "Already Logged — Duplicate Window Active");
+        return;
+      }
+      duplicateWindowGuard[guardKey] = true;
+
+      const record = {
+        name: name,
+        memberId: idToken,
+        role: role,
+        method: "QR Pass",
+        terminal: terminalCert.terminalName,
+        timestamp: Date.now()
+      };
+
+      logbookRecords.unshift(record);
+      persistLogbookRecords();
+      refreshRecordsCountBadge();
+
+      showVerifiedReadout(record);
+      renderDaySeparatedRecords();
+    }
+
+    function showScanAlert(kind, message) {
+      const el = document.getElementById("scanResultBanner");
+      el.classList.remove("hidden", "alert-success", "alert-warn", "alert-error");
+      el.classList.add(kind === "warn" ? "alert-warn" : "alert-error");
+      el.textContent = message;
+    }
+
+    function showVerifiedReadout(rec) {
+      const el = document.getElementById("scanResultBanner");
+      el.classList.remove("hidden", "alert-success", "alert-warn", "alert-error");
+      el.classList.add("alert-success");
+
+      const idDisplay = rec.memberId || "VISITOR";
+      const timeDisplay = formatEntryTime(rec.timestamp);
+      const methodLabel = rec.method || "QR Pass";
+
+      el.innerHTML = `
+        <div style="font-weight: 800; letter-spacing: 0.04em;">ENTRY LOGGED • ${timeDisplay} (${escapeHtml(methodLabel)})</div>
+        <div class="scan-readout-grid">
+          <div class="scan-readout-item"><span>Full Name</span>${escapeHtml(rec.name)}</div>
+          <div class="scan-readout-item"><span>Role</span>${escapeHtml(rec.role)}</div>
+          <div class="scan-readout-item"><span>Member ID</span><span class="mono" style="font-size: 0.74rem; color: var(--text-primary); text-transform: none; letter-spacing: 0;">${escapeHtml(idDisplay)}</span></div>
+          <div class="scan-readout-item"><span>Terminal</span>${escapeHtml(rec.terminal || "")}</div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       10. LOGBOOK RECORDS (KPIS, MASK IDS, DAY-SEPARATED CARDS & UNMASKED CSV)
+       ========================================================================== */
+    function toggleMaskIds() {
+      maskIdsActive = !maskIdsActive;
+      const btn = document.getElementById("btnToggleMaskIds");
+      const lbl = document.getElementById("maskIdsLabel");
+      lbl.textContent = maskIdsActive ? "Mask IDs: ON" : "Mask IDs: OFF";
+      btn.style.opacity = maskIdsActive ? "1" : "0.78";
+      renderDaySeparatedRecords();
+    }
+
+    function handleDateDropdownChange(mode) {
+      activeDateFilter = mode;
+      document.getElementById("datePickerFilter").value = "";
+      renderDaySeparatedRecords();
+    }
+
+    function applyCustomDateFilter(dateStr) {
+      if (!dateStr) {
+        document.getElementById("dateFilterSelect").value = "ALL";
+        activeDateFilter = "ALL";
+        renderDaySeparatedRecords();
+        return;
+      }
+      activeDateFilter = dateStr;
+      renderDaySeparatedRecords();
+    }
+
+    function updateKpiSummary() {
+      const todayKey = getDateKey(Date.now());
+      let todayTotal = 0;
+      let membersTotal = 0;
+      let visitorsTotal = 0;
+
+      logbookRecords.forEach(rec => {
+        if (getDateKey(rec.timestamp) === todayKey) todayTotal++;
+        if (isMemberRole(rec.role)) {
+          membersTotal++;
+        } else {
+          visitorsTotal++;
+        }
+      });
+
+      document.getElementById("kpiTodayCount").textContent = String(todayTotal);
+      document.getElementById("kpiTotalCount").textContent = String(logbookRecords.length);
+      document.getElementById("kpiMembersCount").textContent = String(membersTotal);
+      document.getElementById("kpiVisitorsCount").textContent = String(visitorsTotal);
+    }
+
+    function renderDaySeparatedRecords() {
+      updateKpiSummary();
+
+      const container = document.getElementById("daySeparatedCardsList");
+      const query = (document.getElementById("recordsSearchInput").value || "").trim().toLowerCase();
+
+      const now = Date.now();
+      const todayKey = getDateKey(now);
+      const yesterdayKey = getDateKey(now - 86400000);
+
+      const sorted = [...logbookRecords].sort((a, b) => b.timestamp - a.timestamp);
+      const dayGroups = new Map();
+
+      sorted.forEach(entry => {
+        const dKey = getDateKey(entry.timestamp);
+        if (activeDateFilter === "TODAY" && dKey !== todayKey) return;
+        if (activeDateFilter === "YESTERDAY" && dKey !== yesterdayKey) return;
+        if (activeDateFilter !== "ALL" && activeDateFilter !== "TODAY" && activeDateFilter !== "YESTERDAY" && dKey !== activeDateFilter) return;
+
+        const maskedId = maskMemberId(entry.memberId);
+        const methodVal = entry.method || "QR Pass";
+        const terminalVal = entry.terminal || "";
+        const searchTarget = `${entry.name} ${entry.memberId || ""} ${maskedId} ${entry.role} ${terminalVal} ${methodVal}`.toLowerCase();
+        if (query && !searchTarget.includes(query)) return;
+
+        if (!dayGroups.has(dKey)) dayGroups.set(dKey, []);
+        dayGroups.get(dKey).push(entry);
+      });
+
+      if (dayGroups.size === 0) {
+        const completelyEmpty = logbookRecords.length === 0;
+        container.innerHTML = `
+          <div class="glass-card empty-state">
+            <div class="camera-icon-wrap" style="margin: 0 auto 12px;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+            </div>
+            <h3 class="section-title" style="font-size: 0.94rem;">
+              ${completelyEmpty ? "No logbook entries yet" : "No matching entries found"}
+            </h3>
+            <p style="margin: 5px 0 0; font-size: 0.78rem; color: var(--text-secondary);">
+              ${completelyEmpty ? "Scan a Log Entry QR pass or record a Walk-In entry in the QR Scanner tab." : "Adjust your date filter or clear your search query."}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+      dayGroups.forEach((items, dateKey) => {
+        const isToday = dateKey === todayKey;
+        const todayChip = isToday ? `<span class="today-badge">TODAY</span>` : "";
+        const countText = items.length === 1 ? "1 Entry" : `${items.length} Entries`;
+
+        const rowsMarkup = items.map(rec => {
+          const displayedId = maskMemberId(rec.memberId);
+          const methodStr = rec.method || "QR Pass";
+          const methodBadgeClass = methodStr === "Walk-In" ? "method-tag-walkin" : "method-tag-qr";
+
+          return `
+            <tr>
+              <td class="mono" style="font-weight: 700; white-space: nowrap;">${formatEntryTime(rec.timestamp)}</td>
+              <td>
+                <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(rec.name)}</div>
+                <div class="mono" style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(displayedId)}</div>
+              </td>
+              <td style="white-space: nowrap;">
+                <span class="role-tag">${escapeHtml(rec.role)}</span>
+              </td>
+              <td style="color: var(--text-secondary); white-space: nowrap;">${escapeHtml(rec.terminal || "-")}</td>
+              <td style="white-space: nowrap;">
+                <span class="${methodBadgeClass}">${escapeHtml(methodStr)}</span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        const cardEl = document.createElement("div");
+        cardEl.className = "glass-card day-card";
+        cardEl.innerHTML = `
+          <div class="day-card-header">
+            <div class="day-title-group">
+              <h3 class="day-title">${formatFullDateHeading(dateKey)}</h3>
+              ${todayChip}
+            </div>
+            <span class="mono entry-count-badge">${countText}</span>
+          </div>
+          <div class="table-scroll">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Full Name &amp; ID</th>
+                  <th>Role</th>
+                  <th>Terminal</th>
+                  <th>Method</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsMarkup}
+              </tbody>
+            </table>
+          </div>
+        `;
+        container.appendChild(cardEl);
+      });
+    }
+
+    function exportCsvRecords() {
+      if (logbookRecords.length === 0) {
+        showToast("No logbook records to export.");
+        return;
+      }
+
+      const sorted = [...logbookRecords].sort((a, b) => b.timestamp - a.timestamp);
+      const csvRows = [["Date", "Time", "Full Name", "Role", "Member ID", "Method", "Terminal"]];
+
+      sorted.forEach(rec => {
+        const dStr = getDateKey(rec.timestamp);
+        const tStr = new Date(rec.timestamp).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        const escapeCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
+        csvRows.push([
+          dStr,
+          escapeCell(tStr),
+          escapeCell(rec.name),
+          escapeCell(rec.role),
+          escapeCell(rec.memberId || "VISITOR"),
+          escapeCell(rec.method || "QR Pass"),
+          escapeCell(rec.terminal || (terminalCert ? terminalCert.terminalName : "Terminal"))
+        ]);
+      });
+
+      const blob = new Blob([csvRows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `LogMe_Records_${getDateKey(Date.now())}.csv`;
+      a.click();
+      showToast("Exported unmasked CSV logbook records.");
+    }
+
+    /* ==========================================================================
+       11. INITIALIZATION
+       ========================================================================== */
+    renderAppShell();
+    requestAnimationFrame(tickClockAndRings);
+  </script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
