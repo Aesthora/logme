@@ -7,16 +7,16 @@
   <title>LogMe — Digital Logbook</title>
   <style>
     /* ==========================================================================
-       1. DESIGN TOKENS — MIDNIGHT COBALT & ELECTRIC INDIGO (STRICTLY ZERO GREEN)
+       1. DESIGN TOKENS — MIDNIGHT COBALT & ELECTRIC INDIGO (ZERO GREEN)
        ========================================================================== */
     :root {
       --bg-obsidian: #04060b;
       --bg-deep-navy: #070d1d;
       --bg-sapphire: #0f2147;
       --surface-glass: rgba(15, 23, 42, 0.74);
-      --border-cobalt: rgba(96, 165, 250, 0.22);
-      --border-cobalt-strong: rgba(96, 165, 250, 0.48);
-      --cobalt: #3b82f6;
+      --border-indigo: rgba(99, 102, 241, 0.24);
+      --border-indigo-strong: rgba(99, 102, 241, 0.5);
+      --cobalt: #2563eb;
       --indigo: #4f46e5;
       --ice-blue: #60a5fa;
       --ice-light: #93c5fd;
@@ -43,7 +43,7 @@
       background-image: radial-gradient(circle at 50% 0%, #0f2147 0%, #070d1d 48%, #04060b 100%);
       background-attachment: fixed;
       color: var(--text-primary);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       line-height: 1.45;
       overflow-x: hidden;
     }
@@ -69,29 +69,42 @@
     }
 
     /* ==========================================================================
-       2. NATIVE BOOT LOADING SCREEN (#boot-loader)
+       2. FAIL-SAFE BOOT OVERLAY (#bootOverlay — GUARANTEED CSS + JS DISMISSAL)
        ========================================================================== */
-    #boot-loader {
+    @keyframes bootOverlayAutoDismiss {
+      0%, 72% {
+        opacity: 1;
+        transform: scale(1);
+        pointer-events: auto;
+        visibility: visible;
+      }
+      99% {
+        opacity: 0;
+        transform: scale(1.02);
+        pointer-events: none;
+        visibility: visible;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.02);
+        pointer-events: none;
+        visibility: hidden;
+      }
+    }
+
+    #bootOverlay {
       position: fixed;
       inset: 0;
       z-index: 9999;
       background-color: #04060b;
-      background-image: radial-gradient(circle at 50% 35%, #0f2147 0%, #070d1f 52%, #04060b 100%);
+      background-image: radial-gradient(circle at 50% 35%, #0f2147 0%, #070d1d 52%, #04060b 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       padding: 44px 24px 34px;
-      opacity: 1;
-      transform: scale(1);
-      transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
       user-select: none;
-    }
-
-    #boot-loader.boot-exit {
-      opacity: 0;
-      transform: scale(1.02);
-      pointer-events: none;
+      animation: bootOverlayAutoDismiss 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .boot-center {
@@ -106,8 +119,8 @@
 
     .boot-emblem-stage {
       position: relative;
-      width: 188px;
-      height: 188px;
+      width: 176px;
+      height: 176px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -115,43 +128,37 @@
     }
 
     @keyframes bootRadarPulse {
-      0%, 100% {
-        transform: scale(0.96);
-        opacity: 0.32;
-      }
-      50% {
-        transform: scale(1.04);
-        opacity: 0.9;
-      }
+      0%, 100% { transform: scale(0.96); opacity: 0.32; }
+      50% { transform: scale(1.04); opacity: 0.9; }
     }
 
     .boot-ring-outer {
       position: absolute;
-      width: 188px;
-      height: 188px;
+      width: 176px;
+      height: 176px;
       border-radius: 50%;
-      border: 1px solid rgba(96, 165, 250, 0.2);
-      animation: bootRadarPulse 2.4s infinite ease-in-out 0.45s;
+      border: 1px solid rgba(99, 102, 241, 0.24);
+      animation: bootRadarPulse 2.2s infinite ease-in-out 0.35s;
       pointer-events: none;
     }
 
     .boot-ring-inner {
       position: absolute;
-      width: 140px;
-      height: 140px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
       border: 1px solid rgba(96, 165, 250, 0.38);
-      animation: bootRadarPulse 2.4s infinite ease-in-out;
+      animation: bootRadarPulse 2.2s infinite ease-in-out;
       pointer-events: none;
     }
 
-    .boot-squircle-92 {
+    .boot-squircle-88 {
       position: relative;
-      width: 92px;
-      height: 92px;
-      border-radius: 26px;
-      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
-      box-shadow: 0 18px 44px rgba(59, 130, 246, 0.48), 0 0 28px rgba(79, 70, 229, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.38);
+      width: 88px;
+      height: 88px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      box-shadow: 0 18px 44px rgba(37, 99, 235, 0.48), 0 0 28px rgba(79, 70, 229, 0.36), inset 0 1px 1px rgba(255, 255, 255, 0.38);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -159,7 +166,7 @@
 
     .boot-title {
       margin: 0;
-      font-size: 2.65rem;
+      font-size: 2.6rem;
       font-weight: 800;
       letter-spacing: -0.03em;
       line-height: 1;
@@ -175,55 +182,42 @@
       color: var(--ice-blue);
     }
 
+    @keyframes bootBarFill {
+      0% { width: 12%; }
+      55% { width: 76%; }
+      100% { width: 100%; }
+    }
+
     .boot-progress-track {
       position: relative;
       width: 220px;
       height: 4px;
-      margin-top: 34px;
+      margin-top: 32px;
       border-radius: 999px;
-      background: rgba(96, 165, 250, 0.16);
+      background: rgba(99, 102, 241, 0.18);
       overflow: hidden;
-    }
-
-    @keyframes bootShimmer {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(200%); }
     }
 
     .boot-progress-fill {
-      position: relative;
-      width: 0%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 100%);
+      background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
       box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
-      transition: width 260ms cubic-bezier(0.25, 1, 0.5, 1);
-      overflow: hidden;
-    }
-
-    .boot-progress-fill::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
-      animation: bootShimmer 1.1s infinite linear;
+      animation: bootBarFill 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .boot-status-text {
       margin-top: 14px;
-      min-height: 18px;
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--text-secondary);
-      letter-spacing: 0.01em;
-      transition: opacity 0.16s ease;
     }
 
     .boot-footer-badge {
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(96, 165, 250, 0.2);
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid var(--border-indigo);
       font-size: 0.64rem;
       font-weight: 800;
       letter-spacing: 0.16em;
@@ -232,13 +226,13 @@
     }
 
     /* ==========================================================================
-       3. SHARED ELEVATED GLASS SURFACES, BUTTONS & FORM CONTROLS
+       3. SHARED GLASS SURFACES, BUTTONS & FORM CONTROLS
        ========================================================================== */
     .glass-card {
       background: var(--surface-glass);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       border-radius: var(--radius-lg);
       box-shadow: 0 18px 44px rgba(2, 6, 23, 0.56);
     }
@@ -251,10 +245,10 @@
       background: linear-gradient(135deg, var(--cobalt) 0%, var(--indigo) 100%);
       color: #ffffff;
       font-weight: 700;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       padding: 13px 18px;
       border-radius: var(--radius-md);
-      box-shadow: 0 10px 26px rgba(59, 130, 246, 0.32);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.32);
       transition: transform 0.14s ease, filter 0.18s ease, box-shadow 0.18s ease;
     }
     .btn-primary:hover {
@@ -270,18 +264,18 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(96, 165, 250, 0.34);
+      background: rgba(37, 99, 235, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.36);
       color: var(--ice-light);
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       padding: 10px 14px;
       border-radius: var(--radius-sm);
       transition: background 0.16s ease, border-color 0.16s ease;
     }
     .btn-secondary:hover {
-      background: rgba(59, 130, 246, 0.24);
-      border-color: rgba(96, 165, 250, 0.55);
+      background: rgba(37, 99, 235, 0.25);
+      border-color: rgba(99, 102, 241, 0.58);
     }
 
     .field-group {
@@ -302,7 +296,7 @@
       padding: 11px 14px;
       border-radius: var(--radius-md);
       background: rgba(4, 6, 11, 0.88);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--text-primary);
       font-size: 0.88rem;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -313,7 +307,7 @@
     .field-input:focus {
       outline: none;
       border-color: var(--cobalt);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
     }
 
     .field-select-pill {
@@ -324,16 +318,14 @@
       background-repeat: no-repeat;
       background-position: right 11px center;
       background-size: 14px 14px;
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--text-primary);
       font-size: 0.76rem;
       font-weight: 700;
       appearance: none;
       -webkit-appearance: none;
-      -moz-appearance: none;
       cursor: pointer;
       color-scheme: dark;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .field-select-pill option {
       background-color: #070d1d;
@@ -342,7 +334,6 @@
     .field-select-pill:focus {
       outline: none;
       border-color: var(--cobalt);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
 
     .alert-box {
@@ -354,7 +345,7 @@
     }
     .alert-error {
       background: rgba(244, 63, 94, 0.14);
-      border: 1px solid rgba(244, 63, 94, 0.38);
+      border: 1px solid rgba(244, 63, 94, 0.4);
       color: var(--coral-error);
     }
     .alert-success {
@@ -364,7 +355,7 @@
     }
     .alert-warn {
       background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.38);
+      border: 1px solid rgba(245, 158, 11, 0.4);
       color: var(--amber-warn);
     }
 
@@ -410,7 +401,7 @@
       width: 176px;
       height: 176px;
       border-radius: 50%;
-      border: 1px solid rgba(96, 165, 250, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.22);
       animation: ringBreathe 4.2s infinite ease-in-out 1.1s;
       pointer-events: none;
     }
@@ -420,7 +411,7 @@
       width: 132px;
       height: 132px;
       border-radius: 50%;
-      border: 1px solid rgba(96, 165, 250, 0.34);
+      border: 1px solid rgba(96, 165, 250, 0.36);
       animation: ringBreathe 4.2s infinite ease-in-out;
       pointer-events: none;
     }
@@ -430,8 +421,8 @@
       width: 88px;
       height: 88px;
       border-radius: 24px;
-      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
-      box-shadow: 0 16px 38px rgba(59, 130, 246, 0.44), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      box-shadow: 0 16px 38px rgba(37, 99, 235, 0.44), inset 0 1px 1px rgba(255, 255, 255, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -485,7 +476,7 @@
       background: var(--surface-glass);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -493,9 +484,9 @@
       transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     }
     .role-card:hover, .role-card:focus-visible {
-      border-color: rgba(96, 165, 250, 0.56);
+      border-color: var(--border-indigo-strong);
       background: rgba(23, 37, 72, 0.84);
-      box-shadow: 0 14px 34px rgba(59, 130, 246, 0.24);
+      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.24);
       outline: none;
     }
     .role-card:active {
@@ -513,8 +504,8 @@
       width: 46px;
       height: 46px;
       border-radius: 15px;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.32);
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.34);
       color: var(--ice-blue);
       display: flex;
       align-items: center;
@@ -523,13 +514,13 @@
     }
 
     .role-card-title {
-      font-size: 1.08rem;
+      font-size: 1.06rem;
       font-weight: 700;
       color: var(--text-primary);
     }
 
     .role-card-sub {
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: var(--text-secondary);
       margin-top: 2px;
     }
@@ -551,7 +542,7 @@
       background: rgba(4, 6, 11, 0.86);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--border-cobalt);
+      border-bottom: 1px solid var(--border-indigo);
     }
 
     .header-inner {
@@ -575,11 +566,11 @@
       width: 32px;
       height: 32px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
       flex-shrink: 0;
     }
 
@@ -595,8 +586,8 @@
       border-radius: 999px;
       font-size: 0.7rem;
       font-weight: 700;
-      background: rgba(59, 130, 246, 0.18);
-      border: 1px solid rgba(96, 165, 250, 0.34);
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.36);
       color: var(--ice-light);
       white-space: nowrap;
     }
@@ -622,7 +613,7 @@
       font-size: 0.7rem;
       font-weight: 700;
       background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.32);
+      border: 1px solid rgba(56, 189, 248, 0.34);
       color: var(--sky-verified);
       white-space: nowrap;
     }
@@ -640,7 +631,7 @@
       height: 36px;
       border-radius: 11px;
       background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--ice-blue);
       display: inline-flex;
       align-items: center;
@@ -649,16 +640,122 @@
     }
     .gear-btn:hover {
       background: rgba(30, 58, 138, 0.45);
-      border-color: var(--border-cobalt-strong);
+      border-color: var(--border-indigo-strong);
     }
 
     /* ==========================================================================
-       6. MODE A: "LOG ENTRY" (3-ROLE FORM & LIVE ROTATING QR PASS)
+       6. MODE A: "LOG ENTRY" (MY QR PASS & SCAN EVENT QR)
        ========================================================================== */
     .logger-container {
       max-width: 460px;
       margin: 0 auto;
       padding: 20px 16px 56px;
+    }
+
+    .logger-subtab-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      padding: 5px;
+      border-radius: 16px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-indigo);
+      margin-bottom: 16px;
+    }
+
+    .logger-subtab-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+    .logger-subtab-btn:hover {
+      color: var(--text-primary);
+    }
+    .logger-subtab-btn.active {
+      background: linear-gradient(135deg, var(--cobalt) 0%, var(--indigo) 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.34);
+    }
+
+    .attendee-identity-bar {
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .event-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .event-mode-btn {
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(4, 6, 11, 0.82);
+      border: 1px solid var(--border-indigo);
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .event-mode-btn:hover {
+      border-color: var(--border-indigo-strong);
+    }
+    .event-mode-btn.active {
+      background: rgba(37, 99, 235, 0.2);
+      border: 1.5px solid var(--cobalt);
+    }
+    .event-mode-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .event-mode-sub {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .event-mode-btn.active .event-mode-sub {
+      color: var(--ice-light);
+    }
+
+    .event-qr-stage {
+      margin-top: 14px;
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: rgba(4, 6, 11, 0.9);
+      border: 1px solid var(--border-indigo-strong);
+      text-align: center;
+    }
+
+    canvas#eventQrCanvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .event-history-item {
+      padding: 13px 16px;
+      border-bottom: 1px solid rgba(99, 102, 241, 0.14);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .event-history-item:last-child {
+      border-bottom: none;
     }
 
     .card-pad {
@@ -675,7 +772,7 @@
 
     .section-title {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       font-weight: 800;
       color: var(--text-primary);
     }
@@ -693,9 +790,22 @@
       font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.35);
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.36);
       color: var(--ice-light);
+      white-space: nowrap;
+    }
+
+    .badge-chip-sky {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--sky-verified);
       white-space: nowrap;
     }
 
@@ -711,16 +821,16 @@
       padding: 11px 8px;
       border-radius: 14px;
       background: rgba(4, 6, 11, 0.78);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       transition: all 0.16s ease;
     }
     .role-tab-btn:hover {
-      border-color: var(--border-cobalt-strong);
+      border-color: var(--border-indigo-strong);
     }
     .role-tab-btn.active {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.24) 0%, rgba(79, 70, 229, 0.24) 100%);
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.24) 0%, rgba(79, 70, 229, 0.24) 100%);
       border: 2px solid var(--cobalt);
-      box-shadow: 0 6px 18px rgba(59, 130, 246, 0.2);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.22);
     }
     .role-tab-name {
       font-size: 0.78rem;
@@ -744,14 +854,14 @@
       padding: 11px 12px;
       border-radius: 15px;
       background: rgba(4, 6, 11, 0.75);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       transition: all 0.16s ease;
     }
     .role-pill-btn:hover {
-      border-color: var(--border-cobalt-strong);
+      border-color: var(--border-indigo-strong);
     }
     .role-pill-btn.active {
-      background: rgba(59, 130, 246, 0.18);
+      background: rgba(37, 99, 235, 0.18);
       border: 2px solid var(--cobalt);
     }
     .role-pill-name {
@@ -774,8 +884,8 @@
 
     .pass-topbar {
       padding: 13px 18px;
-      background: rgba(59, 130, 246, 0.08);
-      border-bottom: 1px solid var(--border-cobalt);
+      background: rgba(37, 99, 235, 0.08);
+      border-bottom: 1px solid var(--border-indigo);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -794,15 +904,15 @@
       text-align: left;
       padding-bottom: 16px;
       margin-bottom: 20px;
-      border-bottom: 1px solid var(--border-cobalt);
+      border-bottom: 1px solid var(--border-indigo);
     }
 
     .avatar-initials {
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: rgba(59, 130, 246, 0.18);
-      border: 1px solid rgba(96, 165, 250, 0.36);
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(99, 102, 241, 0.36);
       color: var(--ice-light);
       font-weight: 800;
       font-size: 0.88rem;
@@ -875,7 +985,7 @@
       padding: 13px 15px;
       border-radius: 16px;
       background: rgba(4, 6, 11, 0.88);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -895,9 +1005,9 @@
     .token-digits {
       display: inline-block;
       margin-top: 2px;
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       font-weight: 800;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       color: var(--sky-verified);
     }
 
@@ -932,6 +1042,23 @@
       color: var(--text-primary);
     }
 
+    .persistent-shield-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      color: var(--sky-verified);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .pass-footnote {
       margin: 14px 0 0;
       font-size: 0.72rem;
@@ -939,7 +1066,7 @@
     }
 
     /* ==========================================================================
-       7. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
+       7. MODE B: "VERIFY & LOG" (TERMINAL GATE, REGISTRY, SCANNER & RECORDS)
        ========================================================================== */
     .scanner-container {
       max-width: 940px;
@@ -957,8 +1084,8 @@
       width: 48px;
       height: 48px;
       border-radius: 15px;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.34);
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.36);
       color: var(--ice-blue);
       display: flex;
       align-items: center;
@@ -969,7 +1096,7 @@
     .drawer-divider {
       margin-top: 16px;
       padding-top: 14px;
-      border-top: 1px solid var(--border-cobalt);
+      border-top: 1px solid var(--border-indigo);
     }
 
     .drawer-toggle {
@@ -991,7 +1118,7 @@
       padding: 15px;
       border-radius: 16px;
       background: rgba(4, 6, 11, 0.9);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
     }
 
     .inline-row {
@@ -1014,7 +1141,7 @@
       border-radius: 16px;
       background: var(--surface-glass);
       backdrop-filter: blur(16px);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       gap: 4px;
     }
 
@@ -1035,7 +1162,7 @@
     .subtab-btn.active {
       background: var(--cobalt);
       color: #ffffff;
-      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
     }
 
     .count-pill {
@@ -1043,7 +1170,7 @@
       border-radius: 999px;
       font-size: 0.68rem;
       font-weight: 800;
-      background: rgba(59, 130, 246, 0.22);
+      background: rgba(37, 99, 235, 0.22);
       color: var(--ice-light);
     }
     .subtab-btn.active .count-pill {
@@ -1058,12 +1185,11 @@
       padding: 7px 13px;
       border-radius: 999px;
       background: var(--surface-glass);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       font-size: 0.76rem;
       color: var(--text-secondary);
     }
 
-    /* 250x250 Square Viewfinder */
     .scanner-box-wrap {
       max-width: 460px;
       margin: 0 auto;
@@ -1076,7 +1202,7 @@
       margin: 0 auto;
       border-radius: 18px;
       background: #04060b;
-      border: 1px solid rgba(96, 165, 250, 0.28);
+      border: 1px solid rgba(99, 102, 241, 0.32);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -1131,8 +1257,8 @@
       width: 46px;
       height: 46px;
       border-radius: 14px;
-      background: rgba(59, 130, 246, 0.14);
-      border: 1px solid rgba(96, 165, 250, 0.28);
+      background: rgba(37, 99, 235, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.3);
       color: var(--ice-blue);
       display: flex;
       align-items: center;
@@ -1170,7 +1296,7 @@
       padding: 8px 6px;
       border-radius: 11px;
       background: rgba(15, 23, 42, 0.8);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       font-size: 0.72rem;
       font-weight: 700;
       color: var(--text-secondary);
@@ -1179,16 +1305,16 @@
     }
     .walkin-pill:hover {
       color: var(--text-primary);
-      border-color: var(--border-cobalt-strong);
+      border-color: var(--border-indigo-strong);
     }
     .walkin-pill.active {
-      background: rgba(59, 130, 246, 0.22);
+      background: rgba(37, 99, 235, 0.22);
       border-color: var(--cobalt);
       color: var(--ice-light);
     }
 
     /* ==========================================================================
-       8. LOGBOOK RECORDS (KPIS, TOOLBAR & DAY-SEPARATED CARDS)
+       8. REGISTRY CARD & LOGBOOK RECORDS
        ========================================================================== */
     .kpi-grid {
       display: grid;
@@ -1236,7 +1362,7 @@
       gap: 12px;
       padding-bottom: 14px;
       margin-bottom: 14px;
-      border-bottom: 1px solid var(--border-cobalt);
+      border-bottom: 1px solid var(--border-indigo);
     }
 
     .toolbar-actions {
@@ -1265,15 +1391,11 @@
       padding: 6px 12px;
       border-radius: 999px;
       background: rgba(4, 6, 11, 0.88);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--text-primary);
       font-size: 0.74rem;
       font-weight: 600;
       color-scheme: dark;
-    }
-    .date-picker-input:focus {
-      outline: none;
-      border-color: var(--cobalt);
     }
 
     .search-input {
@@ -1282,18 +1404,12 @@
       padding: 8px 13px;
       border-radius: 12px;
       background: rgba(4, 6, 11, 0.88);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--text-primary);
       font-size: 0.78rem;
     }
     @media (max-width: 639px) {
-      .search-input {
-        max-width: 100%;
-      }
-    }
-    .search-input:focus {
-      outline: none;
-      border-color: var(--cobalt);
+      .search-input { max-width: 100%; }
     }
 
     .day-stack {
@@ -1308,8 +1424,8 @@
 
     .day-card-header {
       padding: 13px 18px;
-      background: rgba(59, 130, 246, 0.08);
-      border-bottom: 1px solid var(--border-cobalt);
+      background: rgba(37, 99, 235, 0.08);
+      border-bottom: 1px solid var(--border-indigo);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1348,7 +1464,7 @@
       font-size: 0.7rem;
       font-weight: 700;
       background: rgba(4, 6, 11, 0.88);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       color: var(--ice-light);
     }
 
@@ -1359,7 +1475,7 @@
 
     table.records-table {
       width: 100%;
-      min-width: 580px;
+      min-width: 600px;
       border-collapse: collapse;
       text-align: left;
     }
@@ -1372,22 +1488,18 @@
       letter-spacing: 0.07em;
       color: var(--text-secondary);
       background: rgba(4, 6, 11, 0.6);
-      border-bottom: 1px solid rgba(96, 165, 250, 0.15);
+      border-bottom: 1px solid rgba(99, 102, 241, 0.16);
     }
 
     table.records-table td {
       padding: 12px 16px;
       font-size: 0.8rem;
-      border-bottom: 1px solid rgba(96, 165, 250, 0.1);
+      border-bottom: 1px solid rgba(99, 102, 241, 0.12);
       vertical-align: middle;
     }
 
     table.records-table tr:last-child td {
       border-bottom: none;
-    }
-
-    table.records-table tbody tr:hover {
-      background: rgba(59, 130, 246, 0.05);
     }
 
     .role-tag {
@@ -1396,8 +1508,8 @@
       border-radius: 999px;
       font-size: 0.7rem;
       font-weight: 700;
-      background: rgba(59, 130, 246, 0.16);
-      border: 1px solid rgba(96, 165, 250, 0.3);
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(99, 102, 241, 0.32);
       color: var(--ice-light);
       white-space: nowrap;
     }
@@ -1426,8 +1538,108 @@
       white-space: nowrap;
     }
 
+    .reg-tag-verified {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      color: var(--sky-verified);
+      white-space: nowrap;
+    }
+
+    .reg-tag-warn {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: var(--amber-warn);
+      white-space: nowrap;
+    }
+
+    .reg-tag-error {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: var(--coral-error);
+      white-space: nowrap;
+    }
+
+    .reg-tag-neutral {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .registry-card {
+      margin-bottom: 16px;
+      padding: 18px 20px;
+    }
+
+    .registry-meta-box {
+      margin-top: 12px;
+      padding: 13px 14px;
+      border-radius: 15px;
+      background: rgba(4, 6, 11, 0.88);
+      border: 1px solid var(--border-indigo);
+    }
+
+    .policy-toggle-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(99, 102, 241, 0.18);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .policy-pill-group {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-indigo);
+      gap: 3px;
+    }
+
+    .policy-pill-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
+    }
+    .policy-pill-btn.active-strict {
+      background: rgba(244, 63, 94, 0.22);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: var(--coral-error);
+    }
+    .policy-pill-btn.active-flag {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      color: var(--amber-warn);
+    }
+
     .empty-state {
-      padding: 44px 20px;
+      padding: 40px 20px;
       text-align: center;
     }
 
@@ -1451,7 +1663,7 @@
       width: 100%;
       max-width: 430px;
       background: var(--bg-deep-navy);
-      border: 1px solid rgba(96, 165, 250, 0.32);
+      border: 1px solid rgba(99, 102, 241, 0.34);
       border-radius: 24px;
       padding: 22px;
       box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75);
@@ -1463,7 +1675,7 @@
       justify-content: space-between;
       padding-bottom: 14px;
       margin-bottom: 16px;
-      border-bottom: 1px solid var(--border-cobalt);
+      border-bottom: 1px solid var(--border-indigo);
     }
 
     .modal-close-btn {
@@ -1480,7 +1692,7 @@
       padding: 14px;
       border-radius: 16px;
       background: rgba(4, 6, 11, 0.85);
-      border: 1px solid var(--border-cobalt);
+      border: 1px solid var(--border-indigo);
       margin-top: 12px;
     }
 
@@ -1550,7 +1762,7 @@
       padding: 11px 18px;
       border-radius: 14px;
       background: var(--bg-deep-navy);
-      border: 1px solid var(--border-cobalt-strong);
+      border: 1px solid var(--border-indigo-strong);
       color: var(--text-primary);
       font-size: 0.78rem;
       font-weight: 600;
@@ -1568,15 +1780,15 @@
 <body style="background-color:#04060b;">
 
   <!-- ==========================================================================
-       NATIVE BOOT LOADING SCREEN (AUTO-RUNS FOR ~1.35s ON FILE OPEN)
+       FAIL-SAFE BOOT SPLASH OVERLAY (#bootOverlay)
        ========================================================================== -->
-  <div id="boot-loader" role="status" aria-live="polite" aria-label="Loading LogMe Digital Logbook">
+  <div id="bootOverlay" role="status" aria-live="polite" aria-label="Loading LogMe Digital Logbook">
     <div class="boot-center">
       <div class="boot-emblem-stage">
         <div class="boot-ring-outer"></div>
         <div class="boot-ring-inner"></div>
-        <div class="boot-squircle-92">
-          <svg width="48" height="48" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <div class="boot-squircle-88">
+          <svg width="46" height="46" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <path d="M12 18V13C12 11.8954 12.8954 11 14 11H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
             <path d="M33 11H38C39.1046 11 40 11.8954 40 13V18" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
             <path d="M12 34V39C12 40.1046 12.8954 41 14 41H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
@@ -1590,7 +1802,7 @@
       <div class="boot-subtitle">DIGITAL LOGBOOK</div>
 
       <div class="boot-progress-track">
-        <div id="bootProgressFill" class="boot-progress-fill"></div>
+        <div class="boot-progress-fill"></div>
       </div>
       <div id="bootStatusText" class="boot-status-text">Initializing offline QR engine...</div>
     </div>
@@ -1601,9 +1813,8 @@
   <!-- ==========================================================================
        SCREEN 1: ROLE ONBOARDING SPLASH
        ========================================================================== -->
-  <section id="screenOnboarding" class="onboarding-wrap hidden">
+  <section id="screenOnboarding" class="onboarding-wrap">
     <div class="onboarding-center">
-      <!-- 88x88px Rounded Squircle Emblem + 132px & 176px Breathing Rings -->
       <div class="emblem-stage">
         <div class="ring-outer"></div>
         <div class="ring-inner"></div>
@@ -1623,10 +1834,9 @@
 
       <h2 class="brand-tagline">Scan. Verify. Be Logged!</h2>
       <p class="brand-desc">
-        Offline rotating QR passes. No internet, no lines at the desk.
+        Offline QR passes. No internet, no lines at the desk.
       </p>
 
-      <!-- Two Glassmorphic Role Cards -->
       <div class="role-stack">
         <!-- Card 1: Log Entry -->
         <button type="button" class="role-card" onclick="selectAppMode('logger')">
@@ -1643,7 +1853,7 @@
             </div>
             <div>
               <div class="role-card-title">Log Entry</div>
-              <div class="role-card-sub">Generate your personal QR pass to record your visit.</div>
+              <div class="role-card-sub">Generate your personal QR pass or scan school event attendance.</div>
             </div>
           </div>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1665,7 +1875,7 @@
             </div>
             <div>
               <div class="role-card-title">Verify &amp; Log</div>
-              <div class="role-card-sub">Scan incoming passes and view daily logbook records.</div>
+              <div class="role-card-sub">Authorize terminal to scan passes, verify IDs, and manage logs.</div>
             </div>
           </div>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -1681,7 +1891,7 @@
   </section>
 
   <!-- ==========================================================================
-       STICKY TOP BAR
+       STICKY TOP HEADER
        ========================================================================== -->
   <header id="stickyHeader" class="sticky-header hidden">
     <div class="header-inner">
@@ -1715,120 +1925,303 @@
   </header>
 
   <!-- ==========================================================================
-       MODE A: "LOG ENTRY" (STREAMLINED 3-ROLE FORM & LIVE ROTATING QR PASS)
+       MODE A: "LOG ENTRY" (TWO-WAY QR: MY QR PASS + SCAN EVENT QR)
        ========================================================================== -->
   <main id="screenLogger" class="logger-container hidden">
-    <!-- Entry Pass Form Card -->
-    <div id="loggerFormCard" class="glass-card card-pad">
-      <div class="section-header-row">
-        <h2 class="section-title">Log Entry Pass</h2>
-        <span class="mono badge-chip">10s Live QR</span>
-      </div>
-      <p class="section-sub">
-        Select your role and enter your details below to generate your rotating offline QR pass.
-      </p>
+    <!-- Top Segmented Toggle -->
+    <div class="logger-subtab-bar" role="tablist" aria-label="Log Entry Mode">
+      <button type="button" id="loggerTabMyPass" class="logger-subtab-btn active" role="tab" aria-selected="true" onclick="switchLoggerSubtab('myPass')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <path d="M14 14h3v3h-3z"/>
+          <path d="M20 14v3h-3"/>
+          <path d="M14 20h7"/>
+        </svg>
+        <span>My QR Pass</span>
+      </button>
 
-      <!-- Three Role Selector Pills: Student, Instructor / Staff, Visitor -->
-      <label class="field-label">Select Role</label>
-      <div class="role-tabs-3">
-        <button type="button" id="tabRoleStudent" class="role-tab-btn active" onclick="setEntryRole('Student')">
-          <div class="role-tab-name">Student</div>
-        </button>
-
-        <button type="button" id="tabRoleStaff" class="role-tab-btn" onclick="setEntryRole('Instructor / Staff')">
-          <div class="role-tab-name">Instructor / Staff</div>
-        </button>
-
-        <button type="button" id="tabRoleVisitor" class="role-tab-btn" onclick="setEntryRole('Visitor')">
-          <div class="role-tab-name">Visitor</div>
-        </button>
-      </div>
-
-      <!-- Full Name (Always Shown & Required) -->
-      <div class="field-group">
-        <label for="inputFullName" class="field-label">
-          Full Name <span class="req">*</span>
-        </label>
-        <input type="text" id="inputFullName" class="field-input" placeholder="Enter your full name" autocomplete="name"
-               onkeydown="if(event.key==='Enter' && activeEntryRole==='Visitor') handleGenerateEntryPass()" />
-      </div>
-
-      <!-- Student ID / Staff ID (Required for Student & Instructor / Staff; Hidden for Visitor) -->
-      <div id="groupMemberId" class="field-group" style="margin-bottom: 18px;">
-        <label id="labelMemberId" for="inputMemberId" class="field-label">
-          Student ID <span class="req">*</span>
-        </label>
-        <input type="text" id="inputMemberId" class="field-input mono" placeholder="Enter your student ID"
-               onkeydown="if(event.key==='Enter') handleGenerateEntryPass()" />
-      </div>
-
-      <div id="loggerFormError" class="alert-box alert-error hidden" style="margin-bottom: 14px;"></div>
-
-      <button type="button" class="btn-primary" style="width: 100%; margin-top: 4px;" onclick="handleGenerateEntryPass()">
-        Generate Live QR Pass
+      <button type="button" id="loggerTabScanEvent" class="logger-subtab-btn" role="tab" aria-selected="false" onclick="switchLoggerSubtab('scanEvent')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+          <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <line x1="7" y1="12" x2="17" y2="12"/>
+        </svg>
+        <span>Scan Event QR</span>
       </button>
     </div>
 
-    <!-- Live Rotating Pass Card -->
-    <div id="loggerPassCard" class="glass-card pass-card hidden">
-      <div class="pass-topbar">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span id="passRoleBadge" class="badge-chip">STUDENT</span>
-          <span id="passClockText" class="mono" style="font-size: 0.76rem; color: var(--text-secondary);">00:00:00</span>
+    <!-- LOGGER TAB 1: MY QR PASS -->
+    <div id="loggerPanelMyPass">
+      <div id="loggerFormCard" class="glass-card card-pad">
+        <div class="section-header-row">
+          <h2 class="section-title">Log Entry Pass</h2>
+          <span id="formPassTypeChip" class="mono badge-chip-sky">No Expiry Pass</span>
+        </div>
+        <p id="formPassTypeDesc" class="section-sub">
+          Select your role and enter your details below to generate your persistent offline member QR pass.
+        </p>
+
+        <label class="field-label">Select Role</label>
+        <div class="role-tabs-3">
+          <button type="button" id="tabRoleStudent" class="role-tab-btn active" onclick="setEntryRole('Student')">
+            <div class="role-tab-name">Student</div>
+          </button>
+
+          <button type="button" id="tabRoleStaff" class="role-tab-btn" onclick="setEntryRole('Instructor / Staff')">
+            <div class="role-tab-name">Instructor / Staff</div>
+          </button>
+
+          <button type="button" id="tabRoleVisitor" class="role-tab-btn" onclick="setEntryRole('Visitor')">
+            <div class="role-tab-name">Visitor</div>
+          </button>
         </div>
 
-        <button type="button" class="btn-secondary" style="padding: 6px 11px; font-size: 0.74rem;" onclick="openEditDetails()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-          </svg>
-          Edit Details
+        <div class="field-group">
+          <label for="inputFullName" class="field-label">
+            Full Name <span class="req">*</span>
+          </label>
+          <input type="text" id="inputFullName" class="field-input" placeholder="Enter your full name" autocomplete="name"
+                 onkeydown="if(event.key==='Enter' && activeEntryRole==='Visitor') handleGenerateEntryPass()" />
+        </div>
+
+        <div id="groupMemberId" class="field-group" style="margin-bottom: 18px;">
+          <label id="labelMemberId" for="inputMemberId" class="field-label">
+            Student ID <span class="req">*</span>
+          </label>
+          <input type="text" id="inputMemberId" class="field-input mono" placeholder="Enter your student ID"
+                 onkeydown="if(event.key==='Enter') handleGenerateEntryPass()" />
+        </div>
+
+        <div id="loggerFormError" class="alert-box alert-error hidden" style="margin-bottom: 14px;"></div>
+
+        <button type="button" id="btnGeneratePassSubmit" class="btn-primary" style="width: 100%; margin-top: 4px;" onclick="handleGenerateEntryPass()">
+          Generate Member QR Pass
         </button>
       </div>
 
-      <div class="pass-body">
-        <div class="pass-identity">
-          <div id="passInitialsBox" class="avatar-initials">LM</div>
-          <div class="identity-info">
-            <div class="identity-name-row">
-              <div id="passPersonName" class="identity-name"></div>
-              <span id="passVerifiedChip" class="verified-tag hidden">MEMBER</span>
-            </div>
-            <div id="passIdLine" class="identity-sub mono"></div>
-          </div>
-        </div>
-
-        <!-- White-Padded (16px Quiet Zone) 220x220px Offline Reed-Solomon QR Canvas -->
-        <div class="qr-white-frame">
-          <canvas id="qrCanvas" width="220" height="220"></canvas>
-        </div>
-
-        <!-- 6-Digit Rotating Verification Code + 60fps SVG Countdown Ring -->
-        <div class="token-sync-box">
-          <div>
-            <span class="token-label">Rotating Verification Code</span>
-            <span id="passCodeDigits" class="mono token-digits">--- ---</span>
+      <!-- Generated Pass Card -->
+      <div id="loggerPassCard" class="glass-card pass-card hidden">
+        <div class="pass-topbar">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="passRoleBadge" class="badge-chip">STUDENT</span>
+            <span id="passClockText" class="mono" style="font-size: 0.76rem; color: var(--text-secondary);">00:00:00</span>
           </div>
 
-          <div class="ring-widget">
-            <svg viewBox="0 0 44 44" aria-hidden="true">
-              <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
-              <circle id="passRingArc" cx="22" cy="22" r="18" fill="none" stroke="#3b82f6" stroke-width="3.5"
-                      stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
+          <button type="button" class="btn-secondary" style="padding: 6px 11px; font-size: 0.74rem;" onclick="openEditDetails()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
             </svg>
-            <span id="passRingSec" class="mono ring-seconds">10.0s</span>
+            Edit Details
+          </button>
+        </div>
+
+        <div class="pass-body">
+          <div class="pass-identity">
+            <div id="passInitialsBox" class="avatar-initials">LM</div>
+            <div class="identity-info">
+              <div class="identity-name-row">
+                <div id="passPersonName" class="identity-name"></div>
+                <span id="passVerifiedChip" class="verified-tag hidden">MEMBER</span>
+              </div>
+              <div id="passIdLine" class="identity-sub mono"></div>
+            </div>
+          </div>
+
+          <!-- White-Padded (16px Quiet Zone) 220x220px Offline Reed-Solomon QR Canvas -->
+          <div class="qr-white-frame">
+            <canvas id="qrCanvas" width="220" height="220"></canvas>
+          </div>
+
+          <!-- Persistent Member Pass Box (Students & Instructors/Staff — Zero Expiry) -->
+          <div id="memberPersistentSyncBox" class="token-sync-box">
+            <div>
+              <span class="token-label">Pass Reference Code</span>
+              <span id="memberStaticCodeDigits" class="mono token-digits">--- ---</span>
+            </div>
+
+            <div class="persistent-shield-badge">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 12 11 14 15 10"/>
+              </svg>
+              No Expiry
+            </div>
+          </div>
+
+          <!-- 6-Digit Rotating Verification Code + 60fps SVG Countdown Ring (Visitors Only) -->
+          <div id="visitorRotatingSyncBox" class="token-sync-box hidden">
+            <div>
+              <span class="token-label">Rotating Visitor Code</span>
+              <span id="passCodeDigits" class="mono token-digits">--- ---</span>
+            </div>
+
+            <div class="ring-widget">
+              <svg viewBox="0 0 44 44" aria-hidden="true">
+                <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
+                <circle id="passRingArc" cx="22" cy="22" r="18" fill="none" stroke="#2563eb" stroke-width="3.5"
+                        stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
+              </svg>
+              <span id="passRingSec" class="mono ring-seconds">10.0s</span>
+            </div>
+          </div>
+
+          <p id="passFootnoteText" class="pass-footnote">
+            Persistent Member Pass — Does not expire. Present at any authorized terminal to record entry.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOGGER TAB 2: SCAN EVENT QR & MY EVENT ATTENDANCE -->
+    <div id="loggerPanelScanEvent" class="hidden">
+      <!-- Compact Attendee Identity Bar -->
+      <div class="glass-card attendee-identity-bar">
+        <div style="min-width: 0; flex: 1;">
+          <div style="font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ice-blue);">
+            Attendee Identity
+          </div>
+          <div id="attendeeIdentitySummary" style="font-size: 0.84rem; font-weight: 700; color: var(--text-primary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            Not configured
+          </div>
+          <div id="attendeeIdentitySub" class="mono" style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px;">
+            Set your identity on My QR Pass first
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" style="padding: 6px 12px; font-size: 0.74rem; flex-shrink: 0;" onclick="editAttendeeIdentity()">
+          Edit
+        </button>
+      </div>
+
+      <!-- Missing Identity Prompt -->
+      <div id="missingIdentityPromptCard" class="glass-card card-pad hidden" style="margin-bottom: 16px; text-align: center;">
+        <div class="camera-icon-wrap" style="margin: 0 auto 12px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </div>
+        <h3 class="section-title" style="font-size: 0.98rem;">Attendee Identity Required</h3>
+        <p style="margin: 6px 0 16px; font-size: 0.8rem; color: var(--text-secondary);">
+          Complete your Full Name and ID on <strong>My QR Pass</strong> before scanning an event attendance QR code.
+        </p>
+        <button type="button" class="btn-primary" style="width: 100%;" onclick="editAttendeeIdentity()">
+          Complete Identity on My QR Pass
+        </button>
+      </div>
+
+      <!-- Event QR Scanner Card -->
+      <div id="eventScannerCard" class="glass-card card-pad" style="margin-bottom: 16px;">
+        <div class="section-header-row">
+          <h2 class="section-title">Scan Event QR</h2>
+          <span class="badge-chip-sky">Attendance</span>
+        </div>
+        <p class="section-sub">
+          Point your rear camera at the event attendance QR displayed on the school screen or projector.
+        </p>
+
+        <!-- Centered 250x250px Square Midnight Cobalt Reticle -->
+        <div class="viewfinder-frame">
+          <video id="eventVideoEl" class="hidden" playsinline muted></video>
+          <div id="eventBeamEl" class="scan-line hidden"></div>
+
+          <span class="bracket bracket-tl"></span>
+          <span class="bracket bracket-tr"></span>
+          <span class="bracket bracket-bl"></span>
+          <span class="bracket bracket-br"></span>
+
+          <div id="eventIdleView" class="camera-standby">
+            <div class="camera-icon-wrap">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+            </div>
+            <span class="mono" style="font-size: 0.7rem; font-weight: 700; color: var(--text-primary);">250 × 250 EVENT RETICLE</span>
+            <span id="eventCameraStatusHint" style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 3px;">Rear camera standby</span>
           </div>
         </div>
 
-        <p class="pass-footnote">
-          QR code and verification code refresh automatically every 10 seconds.
-        </p>
+        <!-- Event Scanner Action Buttons -->
+        <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 9px;">
+          <button type="button" id="btnScanActiveEventQr" class="btn-primary hidden" style="width: 100%; font-size: 0.82rem;" onclick="scanActiveProjectedEventQr()">
+            Scan Active Event QR
+          </button>
+
+          <div class="inline-row">
+            <button type="button" id="btnStartEventCamera" class="btn-primary" style="flex: 1; padding: 11px 14px; font-size: 0.82rem;" onclick="startEventCamera()">
+              Start Camera
+            </button>
+            <button type="button" id="btnStopEventCamera" class="btn-secondary hidden" style="flex: 1; background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.16); color: var(--text-primary);" onclick="stopEventCamera()">
+              Stop Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- Event Attendance Readout / Error Banner -->
+        <div id="eventScanResultBanner" class="alert-box hidden" style="margin-top: 14px;"></div>
+
+        <!-- Collapsible Enter / Paste Event Code Drawer -->
+        <div class="drawer-divider">
+          <button type="button" class="drawer-toggle" onclick="toggleEventCodeDrawer()">
+            <span>Enter / Paste Event Code</span>
+            <svg id="eventCodeDrawerArrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.18s ease;">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="eventCodeDrawerBody" class="drawer-panel hidden">
+            <p style="margin: 0 0 8px; font-size: 0.73rem; color: var(--text-secondary);">
+              Enter the short Event Code shown beneath the projector QR, or paste any raw event QR payload or link.
+            </p>
+            <textarea id="inputEventCodePayload" class="field-input mono" rows="2" placeholder="Paste raw LOGME-EVENT|v1|... payload, EVT-XXXX code, or school event string" style="font-size: 0.76rem; resize: vertical; margin-bottom: 8px;"></textarea>
+            <button type="button" class="btn-primary" style="width: 100%; padding: 9px 14px; font-size: 0.78rem;" onclick="handleManualEventCodeSubmit()">
+              Record Event Attendance
+            </button>
+          </div>
+        </div>
       </div>
+
+      <!-- Day-Separated "My Event Attendance" History -->
+      <div class="glass-card card-pad" style="margin-bottom: 14px;">
+        <div class="section-header-row" style="margin-bottom: 4px;">
+          <div>
+            <h3 class="section-title" style="font-size: 0.98rem;">My Event Attendance</h3>
+            <p style="margin: 2px 0 0; font-size: 0.74rem; color: var(--text-secondary);">
+              Offline proof of scanned school events
+            </p>
+          </div>
+          <span id="myEventCountPill" class="mono entry-count-badge">0</span>
+        </div>
+
+        <div class="inline-row" style="margin-top: 12px;">
+          <button type="button" class="btn-primary" style="flex: 1; padding: 9px 12px; font-size: 0.76rem;" onclick="exportMyEventAttendanceCsv()">
+            Download Attendance CSV
+          </button>
+          <button type="button" id="btnPromptClearEvents" class="btn-danger-outline" onclick="promptClearEventHistory()">
+            Clear History
+          </button>
+        </div>
+
+        <div id="eventClearConfirmRow" class="settings-row hidden" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-indigo);">
+          <span style="font-size: 0.75rem; font-weight: 700; color: var(--coral-error);">Clear saved event attendance?</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-confirm-danger" onclick="confirmClearEventHistory()">Confirm</button>
+            <button type="button" class="btn-cancel-mini" onclick="cancelClearEventHistory()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="myEventAttendanceList" class="day-stack"></div>
     </div>
   </main>
 
   <!-- ==========================================================================
-       MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
+       MODE B: "VERIFY & LOG" (TERMINAL GATE, REGISTRY, SCANNER & RECORDS)
        ========================================================================== -->
   <main id="screenScanner" class="scanner-container hidden">
 
@@ -1906,18 +2299,183 @@
         </div>
       </div>
 
-      <!-- SUB-TAB 1: QR SCANNER & MANUAL WALK-IN ENTRY -->
+      <!-- SUB-TAB 1: QR SCANNER, REGISTRY & PROJECT EVENT QR -->
       <div id="panelScannerView" class="scanner-box-wrap">
+        <!-- Collapsible Organizer: Project Event Attendance QR -->
+        <div class="glass-card registry-card">
+          <button type="button" class="drawer-toggle" style="padding: 0;" onclick="toggleProjectEventDrawer()">
+            <div style="display: flex; align-items: center; gap: 8px; text-align: left;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+              <div>
+                <div class="section-title" style="font-size: 0.95rem;">Project Event Attendance QR</div>
+                <div style="font-size: 0.72rem; font-weight: 500; color: var(--text-secondary);">
+                  Display an attendance QR on screen for students &amp; staff to scan
+                </div>
+              </div>
+            </div>
+            <svg id="projectEventDrawerArrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.18s ease; flex-shrink: 0;">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="projectEventDrawerBody" class="hidden" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-indigo);">
+            <div class="field-group" style="margin-bottom: 10px;">
+              <label for="inputEventTitle" class="field-label" style="font-size: 0.74rem;">Event Title <span class="req">*</span></label>
+              <input type="text" id="inputEventTitle" class="field-input" style="padding: 9px 12px; font-size: 0.82rem;" placeholder="Enter event or assembly title" />
+            </div>
+
+            <div class="field-group" style="margin-bottom: 12px;">
+              <label for="inputEventVenue" class="field-label" style="font-size: 0.74rem;">Venue / Organizer (Optional)</label>
+              <input type="text" id="inputEventVenue" class="field-input" style="padding: 9px 12px; font-size: 0.82rem;" placeholder="Enter venue or organizing office" />
+            </div>
+
+            <label class="field-label" style="font-size: 0.72rem;">QR Security Mode</label>
+            <div class="event-mode-grid">
+              <button type="button" id="btnEventModeStatic" class="event-mode-btn active" onclick="setProjectedEventMode('STATIC')">
+                <div class="event-mode-title">Static Event QR</div>
+                <div class="event-mode-sub">Persistent for entire session</div>
+              </button>
+              <button type="button" id="btnEventModeRotating" class="event-mode-btn" onclick="setProjectedEventMode('ROTATING')">
+                <div class="event-mode-title">10s Anti-Proxy Rotating</div>
+                <div class="event-mode-sub">Refreshes every 10 seconds</div>
+              </button>
+            </div>
+
+            <div id="projectEventError" class="alert-box alert-error hidden" style="margin-bottom: 10px; padding: 9px 12px; font-size: 0.75rem;"></div>
+
+            <div class="inline-row">
+              <button type="button" class="btn-primary" style="flex: 1; padding: 10px 14px; font-size: 0.8rem;" onclick="handleGenerateProjectedEventQr()">
+                Generate Event QR
+              </button>
+              <button type="button" id="btnEndProjectedEvent" class="btn-danger-outline hidden" onclick="endProjectedEventQr()">
+                End Session
+              </button>
+            </div>
+
+            <!-- Live Projected Event QR Stage -->
+            <div id="projectedEventStage" class="event-qr-stage hidden">
+              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; text-align: left;">
+                <div style="min-width: 0; flex: 1;">
+                  <div id="projectedEventTitleDisplay" style="font-size: 0.94rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                  <div id="projectedEventVenueDisplay" style="font-size: 0.74rem; color: var(--ice-light); margin-top: 1px;"></div>
+                </div>
+                <span id="projectedEventModeBadge" class="mono badge-chip-sky">STATIC QR</span>
+              </div>
+
+              <div class="qr-white-frame">
+                <canvas id="eventQrCanvas" width="220" height="220"></canvas>
+              </div>
+
+              <div class="token-sync-box" style="margin-top: 14px;">
+                <div>
+                  <span class="token-label">Event Code</span>
+                  <span id="projectedEventCodeText" class="mono token-digits" style="font-size: 1.15rem; letter-spacing: 0.06em;">EVT-0000</span>
+                </div>
+
+                <div id="projectedEventStaticBadge" class="persistent-shield-badge">
+                  Active Session
+                </div>
+
+                <div id="projectedEventRingBox" class="ring-widget hidden" style="width: 44px; height: 44px;">
+                  <svg viewBox="0 0 44 44" style="width: 44px; height: 44px;" aria-hidden="true">
+                    <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
+                    <circle id="projectedEventRingArc" cx="22" cy="22" r="18" fill="none" stroke="#2563eb" stroke-width="3.5"
+                            stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
+                  </svg>
+                  <span id="projectedEventRingSec" class="mono ring-seconds" style="font-size: 0.64rem;">10.0s</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Terminal-Specific Excel (.xlsx) & CSV (.csv) ID Registry Verifier -->
+        <div class="glass-card registry-card">
+          <div class="section-header-row" style="margin-bottom: 2px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="M9 15l2 2 4-4"/>
+              </svg>
+              <h3 class="section-title" style="font-size: 0.95rem;">Terminal ID Registry (.xlsx / .csv)</h3>
+            </div>
+            <span id="registryStatusPill" class="badge-chip" style="color: var(--text-secondary); border-color: rgba(148,163,184,0.28); background: rgba(148,163,184,0.12);">Not Loaded</span>
+          </div>
+          <p style="margin: 0 0 12px; font-size: 0.75rem; color: var(--text-secondary);">
+            Upload an official Excel or CSV roster strictly on this terminal to verify Student and Staff IDs offline.
+          </p>
+
+          <input type="file" id="registryFileInput" class="hidden" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="handleRegistryFileUpload(event)" />
+
+          <div class="inline-row">
+            <button type="button" class="btn-secondary" style="flex: 1;" onclick="document.getElementById('registryFileInput').click()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              Upload Excel / CSV
+            </button>
+            <button type="button" class="btn-secondary" style="flex: 1;" onclick="downloadRegistryCsvTemplate()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download Template
+            </button>
+          </div>
+
+          <div id="registryUploadFeedback" class="alert-box hidden" style="margin-top: 10px; padding: 9px 12px; font-size: 0.75rem;"></div>
+
+          <div id="registryActivePanel" class="registry-meta-box hidden">
+            <div id="registryInfoRow" class="settings-row">
+              <div style="min-width: 0; flex: 1;">
+                <div id="registryFileNameText" style="font-size: 0.8rem; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                <div id="registrySummaryText" class="mono" style="font-size: 0.7rem; color: var(--sky-verified); margin-top: 2px;"></div>
+              </div>
+              <button type="button" class="btn-danger-outline" onclick="promptRemoveRegistryConfirm()">
+                Remove List
+              </button>
+            </div>
+
+            <div id="registryRemoveConfirmRow" class="settings-row hidden">
+              <span style="font-size: 0.75rem; font-weight: 700; color: var(--coral-error);">Remove terminal ID registry?</span>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn-confirm-danger" onclick="confirmRemoveRegistry()">Confirm</button>
+                <button type="button" class="btn-cancel-mini" onclick="cancelRemoveRegistryConfirm()">Cancel</button>
+              </div>
+            </div>
+
+            <div class="policy-toggle-row">
+              <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary);">Unregistered ID Policy</span>
+              <div class="policy-pill-group">
+                <button type="button" id="btnPolicyStrict" class="policy-pill-btn active-strict" onclick="setRegistryPolicy('strict')">
+                  Strict Block Unregistered
+                </button>
+                <button type="button" id="btnPolicyFlag" class="policy-pill-btn" onclick="setRegistryPolicy('flag')">
+                  Flag Unregistered
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Scanner & Manual Walk-In Entry Card -->
         <div class="glass-card card-pad">
           <div class="section-header-row">
             <h2 class="section-title">QR Scanner</h2>
-            <span class="badge-chip" style="color: var(--sky-verified); border-color: rgba(56,189,248,0.35); background: rgba(56,189,248,0.14);">Entry Only</span>
+            <span class="badge-chip-sky">Entry Only</span>
           </div>
           <p class="section-sub">
-            Align a rotating LogMe QR pass inside the 250×250 square viewfinder.
+            Align a LogMe member or visitor QR pass inside the 250×250 square viewfinder.
           </p>
 
-          <!-- Centered 250x250px 1:1 Square Viewfinder -->
           <div class="viewfinder-frame">
             <video id="scannerVideoEl" class="hidden" playsinline muted></video>
             <div id="scannerBeamEl" class="scan-line hidden"></div>
@@ -1939,7 +2497,6 @@
             </div>
           </div>
 
-          <!-- Scanner Action Controls -->
           <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 9px;">
             <button type="button" id="btnScanLocalPass" class="btn-primary" style="width: 100%; font-size: 0.82rem;" onclick="scanActiveLogEntryPass()">
               Scan Active Log Entry Pass
@@ -1964,7 +2521,7 @@
             </div>
           </div>
 
-          <!-- Collapsible Manual Walk-In Entry Form (3 Roles: Full Name + Student/Staff ID) -->
+          <!-- Collapsible Manual Walk-In Entry Form -->
           <div id="walkInDrawerPanel" class="drawer-panel hidden" style="margin-top: 14px;">
             <div class="section-header-row" style="margin-bottom: 4px;">
               <span style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);">Manual Walk-In Entry</span>
@@ -1989,7 +2546,6 @@
                      onkeydown="if(event.key==='Enter' && activeWalkInRole==='Visitor') handleRecordWalkInEntry()" />
             </div>
 
-            <!-- Walk-In Student / Staff ID (Hidden for Visitor; Required for Student & Instructor / Staff) -->
             <div id="walkInIdGroup" class="field-group hidden" style="margin-bottom: 12px;">
               <label id="walkInIdLabel" for="walkInMemberId" class="field-label" style="font-size: 0.74rem;">Student ID <span class="req">*</span></label>
               <input type="text" id="walkInMemberId" class="field-input mono" style="padding: 9px 12px; font-size: 0.82rem;" placeholder="Enter student ID"
@@ -2023,17 +2579,17 @@
             </div>
           </div>
 
-          <!-- Terminal Clock Sync Bar -->
+          <!-- Terminal Visitor Window Sync Bar -->
           <div class="token-sync-box" style="margin-top: 16px;">
             <div>
-              <span class="token-label">Terminal Clock Sync (<span id="scannerClockText" class="mono">--:--:--</span>)</span>
+              <span class="token-label">Visitor Window Sync (<span id="scannerClockText" class="mono">--:--:--</span>)</span>
               <span id="scannerCodeDigits" class="mono token-digits" style="font-size: 1.2rem;">--- ---</span>
             </div>
 
             <div class="ring-widget" style="width: 44px; height: 44px;">
               <svg viewBox="0 0 44 44" style="width: 44px; height: 44px;" aria-hidden="true">
                 <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="3.5"></circle>
-                <circle id="scannerRingArc" cx="22" cy="22" r="18" fill="none" stroke="#3b82f6" stroke-width="3.5"
+                <circle id="scannerRingArc" cx="22" cy="22" r="18" fill="none" stroke="#2563eb" stroke-width="3.5"
                         stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"></circle>
               </svg>
               <span id="scannerRingSec" class="mono ring-seconds" style="font-size: 0.64rem;">10.0s</span>
@@ -2042,9 +2598,8 @@
         </div>
       </div>
 
-      <!-- SUB-TAB 2: LOGBOOK RECORDS -->
+      <!-- SUB-TAB 2: DAY-SEPARATED LOGBOOK RECORDS -->
       <div id="panelRecordsView" class="hidden">
-        <!-- 4 KPI Cards -->
         <div class="kpi-grid">
           <div class="glass-card kpi-card">
             <div class="kpi-label">Entries Today</div>
@@ -2064,7 +2619,6 @@
           </div>
         </div>
 
-        <!-- Toolbar -->
         <div class="glass-card toolbar-card">
           <div class="toolbar-top">
             <div>
@@ -2106,7 +2660,6 @@
           </div>
         </div>
 
-        <!-- Day-by-Day Separated Logbook Cards -->
         <div id="daySeparatedCardsList" class="day-stack"></div>
       </div>
     </div>
@@ -2122,22 +2675,20 @@
         <button type="button" class="modal-close-btn" onclick="closeSettingsModal()">Close</button>
       </div>
 
-      <!-- Switch Active Mode -->
       <label class="field-label" style="text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.68rem; color: var(--text-secondary);">
         Active Mode
       </label>
       <div class="settings-mode-grid">
         <button type="button" id="modalModeLoggerBtn" class="role-pill-btn" onclick="switchModeFromSettings('logger')">
           <div class="role-pill-name">Log Entry</div>
-          <div class="role-pill-hint">Generate personal QR pass</div>
+          <div class="role-pill-hint">My pass &amp; event scan</div>
         </button>
         <button type="button" id="modalModeScannerBtn" class="role-pill-btn" onclick="switchModeFromSettings('scanner')">
           <div class="role-pill-name">Verify &amp; Log</div>
-          <div class="role-pill-hint">Scan passes &amp; view logs</div>
+          <div class="role-pill-hint">Terminal scan &amp; records</div>
         </button>
       </div>
 
-      <!-- Terminal Authorization Status -->
       <div class="settings-section">
         <div id="terminalStatusRow" class="settings-row">
           <div>
@@ -2158,7 +2709,6 @@
         </div>
       </div>
 
-      <!-- Clear All Local Logbook Records -->
       <div class="settings-section">
         <div id="recordsDataRow" class="settings-row">
           <div>
@@ -2186,7 +2736,7 @@
 
   <script>
     /* ==========================================================================
-       1. PURE-JS OFFLINE REED-SOLOMON QR MATRIX GENERATOR (VERSIONS 1–6, BYTE
+       1. PURE-JS OFFLINE REED-SOLOMON QR MATRIX GENERATOR (VERSIONS 1–8, BYTE
           MODE, LEVEL L, GF(256), FINDER/ALIGNMENT/TIMING & OPTIMAL MASKING)
        ========================================================================== */
     const OfflineQrGenerator = (() => {
@@ -2235,13 +2785,16 @@
         return rem;
       }
 
+      // Single-block EC Levels L for Versions 1–8
       const QR_VERSIONS = {
         1: { size: 21, dataBytes: 19,  ecBytes: 7,  align: [] },
-        2: { size: 25, dataBytes: 34,  ecBytes: 10, align: [18] },
-        3: { size: 29, dataBytes: 55,  ecBytes: 15, align: [22] },
-        4: { size: 33, dataBytes: 80,  ecBytes: 20, align: [26] },
-        5: { size: 37, dataBytes: 108, ecBytes: 26, align: [30] },
-        6: { size: 41, dataBytes: 136, ecBytes: 36, align: [34] }
+        2: { size: 25, dataBytes: 34,  ecBytes: 10, align: [6, 18] },
+        3: { size: 29, dataBytes: 55,  ecBytes: 15, align: [6, 22] },
+        4: { size: 33, dataBytes: 80,  ecBytes: 20, align: [6, 26] },
+        5: { size: 37, dataBytes: 108, ecBytes: 26, align: [6, 30] },
+        6: { size: 41, dataBytes: 136, ecBytes: 36, align: [6, 34] },
+        7: { size: 45, dataBytes: 156, ecBytes: 40, align: [6, 22, 38] },
+        8: { size: 49, dataBytes: 194, ecBytes: 48, align: [6, 24, 42] }
       };
 
       const FORMAT_BITS_L = [
@@ -2254,6 +2807,11 @@
         [1,1,0,1,1,0,0,0,1,0,0,0,0,0,1],
         [1,1,0,1,0,0,1,0,1,1,1,0,1,1,0]
       ];
+
+      const VERSION_INFO_7_PLUS = {
+        7: 0x07c94,
+        8: 0x085bc
+      };
 
       function maskCondition(maskId, r, c) {
         switch (maskId) {
@@ -2276,6 +2834,20 @@
         for (let i = 0; i < 15; i++) {
           mat[c1[i][0]][c1[i][1]] = fmt[i];
           mat[c2[i][0]][c2[i][1]] = fmt[i];
+        }
+      }
+
+      function placeVersionInfo(mat, reserved, n, ver) {
+        const bits = VERSION_INFO_7_PLUS[ver];
+        if (!bits) return;
+        for (let i = 0; i < 18; i++) {
+          const bit = (bits >>> i) & 1;
+          const r = Math.floor(i / 3);
+          const c = n - 11 + (i % 3);
+          mat[r][c] = bit;
+          reserved[r][c] = true;
+          mat[c][r] = bit;
+          reserved[c][r] = true;
         }
       }
 
@@ -2320,16 +2892,15 @@
           }
         }
         const pct = (darkCount * 100) / (n * n);
-        const k = Math.floor(Math.abs(pct - 50) / 5);
-        penalty += k * 10;
+        penalty += Math.floor(Math.abs(pct - 50) / 5) * 10;
         return penalty;
       }
 
       function encodeMatrix(text) {
         const bytes = new TextEncoder().encode(text);
         const len = bytes.length;
-        let ver = 6;
-        for (let v = 1; v <= 6; v++) {
+        let ver = 8;
+        for (let v = 1; v <= 8; v++) {
           if (len <= QR_VERSIONS[v].dataBytes - 2) {
             ver = v;
             break;
@@ -2392,12 +2963,20 @@
         placeFinder(0, n - 7);
         placeFinder(n - 7, 0);
 
-        for (const rCenter of spec.align) {
-          for (let r = -2; r <= 2; r++) {
-            for (let c = -2; c <= 2; c++) {
-              const rr = rCenter + r, cc = rCenter + c;
-              reserved[rr][cc] = true;
-              baseMat[rr][cc] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+        if (spec.align.length > 0) {
+          for (const rCenter of spec.align) {
+            for (const cCenter of spec.align) {
+              const overlapsTL = rCenter <= 8 && cCenter <= 8;
+              const overlapsTR = rCenter <= 8 && cCenter >= n - 8;
+              const overlapsBL = rCenter >= n - 8 && cCenter <= 8;
+              if (overlapsTL || overlapsTR || overlapsBL) continue;
+              for (let r = -2; r <= 2; r++) {
+                for (let c = -2; c <= 2; c++) {
+                  const rr = rCenter + r, cc = cCenter + c;
+                  reserved[rr][cc] = true;
+                  baseMat[rr][cc] = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+                }
+              }
             }
           }
         }
@@ -2421,6 +3000,10 @@
         }
         reserved[n - 8][8] = true;
         baseMat[n - 8][8] = 1;
+
+        if (ver >= 7) {
+          placeVersionInfo(baseMat, reserved, n, ver);
+        }
 
         let ptr = 0;
         let upward = true;
@@ -2461,12 +3044,14 @@
       }
 
       function renderCanvas(canvas, text) {
+        if (!canvas) return;
         const grid = encodeMatrix(text);
         const modules = grid.length;
         const cellSize = Math.floor(canvas.width / modules);
         const offset = Math.floor((canvas.width - modules * cellSize) / 2);
 
         const ctx = canvas.getContext("2d");
+        if (!ctx) return;
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -2489,15 +3074,18 @@
     })();
 
     /* ==========================================================================
-       2. STORAGE KEYS & APPLICATION STATE (ZERO DEMO DATA)
+       2. STORAGE KEYS & DEFENSIVE STATE INITIALIZATION (ZERO DEMO DATA)
        ========================================================================== */
     const STORAGE_KEYS = {
-      APP_MODE: "logme_app_mode_v2",
-      ACTIVE_PASS: "logme_active_pass_v2",
-      TERMINAL: "logme_terminal_v2",
-      ISSUED_KEYS: "logme_issued_keys_v2",
-      USED_KEYS: "logme_used_keys_v2",
-      RECORDS: "logme_records_v2"
+      APP_MODE: "logme_app_mode_v3",
+      ACTIVE_PASS: "logme_active_pass_v3",
+      TERMINAL: "logme_terminal_v3",
+      ISSUED_KEYS: "logme_issued_keys_v3",
+      USED_KEYS: "logme_used_keys_v3",
+      RECORDS: "logme_records_v3",
+      ID_REGISTRY: "logme_terminal_id_registry_v3",
+      PROJECTED_EVENT: "logme_projected_event_v3",
+      EVENT_ATTENDANCE: "logme_my_event_attendance_v3"
     };
 
     const VALID_ROLES = ["Student", "Instructor / Staff", "Visitor"];
@@ -2505,80 +3093,119 @@
     const SIGNING_SALT = "LOGME_OFFLINE_CHECKSUM_2026";
     const RING_CIRCUMFERENCE = 2 * Math.PI * 18; // 113.10
 
-    let currentMode = localStorage.getItem(STORAGE_KEYS.APP_MODE) || null;
-    let activePassProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_PASS) || "null");
-    let terminalCert = JSON.parse(localStorage.getItem(STORAGE_KEYS.TERMINAL) || "null");
-    let issuedKeys = JSON.parse(localStorage.getItem(STORAGE_KEYS.ISSUED_KEYS) || "[]");
-    let usedKeys = JSON.parse(localStorage.getItem(STORAGE_KEYS.USED_KEYS) || "[]");
-
-    let logbookRecords = [];
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECORDS) || "[]");
-      logbookRecords = Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      logbookRecords = [];
+    function safeReadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed === null || parsed === undefined ? fallback : parsed;
+      } catch (e) {
+        return fallback;
+      }
     }
+
+    function safeWriteJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Ignore storage quota errors gracefully
+      }
+    }
+
+    let currentMode = null;
+    try {
+      currentMode = localStorage.getItem(STORAGE_KEYS.APP_MODE) || null;
+    } catch (e) {
+      currentMode = null;
+    }
+
+    let activePassProfile = safeReadJson(STORAGE_KEYS.ACTIVE_PASS, null);
+    let terminalCert = safeReadJson(STORAGE_KEYS.TERMINAL, null);
+    let issuedKeys = safeReadJson(STORAGE_KEYS.ISSUED_KEYS, []);
+    if (!Array.isArray(issuedKeys)) issuedKeys = [];
+    let usedKeys = safeReadJson(STORAGE_KEYS.USED_KEYS, []);
+    if (!Array.isArray(usedKeys)) usedKeys = [];
+    let terminalIdRegistry = safeReadJson(STORAGE_KEYS.ID_REGISTRY, null);
+    let projectedEventSession = safeReadJson(STORAGE_KEYS.PROJECTED_EVENT, null);
+
+    let myEventAttendanceRecords = safeReadJson(STORAGE_KEYS.EVENT_ATTENDANCE, []);
+    if (!Array.isArray(myEventAttendanceRecords)) myEventAttendanceRecords = [];
+
+    let logbookRecords = safeReadJson(STORAGE_KEYS.RECORDS, []);
+    if (!Array.isArray(logbookRecords)) logbookRecords = [];
 
     let activeEntryRole = activePassProfile && VALID_ROLES.includes(activePassProfile.role)
       ? activePassProfile.role
       : "Student";
+    let activeLoggerSubtab = "myPass";
+    let activeProjectedEventMode = (projectedEventSession && projectedEventSession.mode === "ROTATING") ? "ROTATING" : "STATIC";
     let activeWalkInRole = "Visitor";
     let activeVerifySubtab = "scanner";
     let maskIdsActive = true;
     let activeDateFilter = "ALL";
 
     const duplicateWindowGuard = {};
+    const memberScanCooldown = {};
     let cameraStream = null;
     let barcodeDetector = null;
     let cameraLoopId = null;
     let lastCameraPayload = "";
     let lastCameraTime = 0;
+
+    let eventCameraStream = null;
+    let eventBarcodeDetector = null;
+    let eventCameraLoopId = null;
+    let lastEventCameraPayload = "";
+    let lastEventCameraTime = 0;
     let toastTimer = null;
 
     /* ==========================================================================
-       3. NATIVE BOOT LOADING SEQUENCE (~1.35 SECONDS ON FILE OPEN)
+       3. FAIL-SAFE BOOT OVERLAY DISMISSAL (CSS + JS FALLBACK)
        ========================================================================== */
-    function runNativeBootSequence() {
-      const loader = document.getElementById("boot-loader");
-      const fill = document.getElementById("bootProgressFill");
-      const status = document.getElementById("bootStatusText");
+    function initBootOverlayDismissal() {
+      try {
+        const overlay = document.getElementById("bootOverlay");
+        const statusEl = document.getElementById("bootStatusText");
+        if (!overlay) return;
 
-      if (!loader || !fill || !status) return;
-
-      const steps = [
-        { at: 40,   pct: "28%",  text: "Initializing offline QR engine..." },
-        { at: 420,  pct: "62%",  text: "Checking local vault..." },
-        { at: 840,  pct: "88%",  text: "Syncing 10-second epoch clock..." },
-        { at: 1140, pct: "100%", text: "Ready" }
-      ];
-
-      steps.forEach(step => {
         setTimeout(() => {
-          fill.style.width = step.pct;
-          status.textContent = step.text;
-        }, step.at);
-      });
+          try {
+            if (statusEl) statusEl.textContent = "Verifying local vault & clock...";
+          } catch (e) {}
+        }, 420);
 
-      // Smoothly fade & scale out at ~1.35 seconds
-      setTimeout(() => {
-        loader.classList.add("boot-exit");
         setTimeout(() => {
-          loader.remove();
-        }, 480);
-      }, 1350);
+          try {
+            if (statusEl) statusEl.textContent = "Ready";
+          } catch (e) {}
+        }, 820);
+
+        setTimeout(() => {
+          try {
+            overlay.style.display = "none";
+            overlay.remove();
+          } catch (e) {}
+        }, 1350);
+      } catch (e) {
+        const overlay = document.getElementById("bootOverlay");
+        if (overlay) overlay.style.display = "none";
+      }
     }
 
     /* ==========================================================================
        4. GENERAL UTILITIES
        ========================================================================== */
     function showToast(message) {
-      const el = document.getElementById("toastBanner");
-      el.textContent = message;
-      el.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.remove("show");
-      }, 3000);
+      try {
+        const el = document.getElementById("toastBanner");
+        if (!el) return;
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove("show");
+        }, 3000);
+      } catch (e) {}
     }
 
     function sanitizePipe(val) {
@@ -2623,7 +3250,7 @@
     }
 
     function persistLogbookRecords() {
-      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(logbookRecords));
+      safeWriteJson(STORAGE_KEYS.RECORDS, logbookRecords);
     }
 
     function escapeHtml(str) {
@@ -2635,14 +3262,14 @@
     }
 
     /* ==========================================================================
-       5. 10-SECOND ROTATING DETERMINISTIC HASH & 60FPS SVG RING ANIMATION
+       5. DETERMINISTIC SIGNATURES (PERSISTENT MEMBER PASS & 10s VISITOR PASS)
        ========================================================================== */
     function getEpochWindow(offset = 0) {
       return Math.floor(Date.now() / 10000) + offset;
     }
 
-    function computeDeterministicHash(windowIdx, identitySalt = "") {
-      const material = `${SIGNING_SALT}:${windowIdx}:${identitySalt}`;
+    function computeDeterministicHash(windowToken, identitySalt = "") {
+      const material = `${SIGNING_SALT}:${windowToken}:${identitySalt}`;
       let h1 = 0x811c9dc5;
       let h2 = 0x01000193;
       for (let i = 0; i < material.length; i++) {
@@ -2669,71 +3296,91 @@
     let lastRenderedWindow = -1;
 
     function tickClockAndRings() {
-      const now = Date.now();
-      const clockStr = new Date(now).toLocaleTimeString([], {
-        hour12: false,
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit"
-      });
+      try {
+        const now = Date.now();
+        const clockStr = new Date(now).toLocaleTimeString([], {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
 
-      const passClockEl = document.getElementById("passClockText");
-      const scanClockEl = document.getElementById("scannerClockText");
-      if (passClockEl) passClockEl.textContent = clockStr;
-      if (scanClockEl) scanClockEl.textContent = clockStr;
+        const passClockEl = document.getElementById("passClockText");
+        const scanClockEl = document.getElementById("scannerClockText");
+        if (passClockEl) passClockEl.textContent = clockStr;
+        if (scanClockEl) scanClockEl.textContent = clockStr;
 
-      const winIdx = getEpochWindow(0);
-      const elapsedSec = (now / 1000) % WINDOW_SEC;
-      const remainingSec = Math.max(0, WINDOW_SEC - elapsedSec);
-      const ratio = remainingSec / WINDOW_SEC;
-      const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
+        const winIdx = getEpochWindow(0);
+        const elapsedSec = (now / 1000) % WINDOW_SEC;
+        const remainingSec = Math.max(0, WINDOW_SEC - elapsedSec);
+        const ratio = remainingSec / WINDOW_SEC;
+        const dashOffset = RING_CIRCUMFERENCE * (1 - ratio);
 
-      const passSalt = activePassProfile ? `${activePassProfile.memberId}|${activePassProfile.name}` : "";
-      const passCodeText = formatSixDigits(computeDeterministicHash(winIdx, passSalt));
-      const terminalCodeText = formatSixDigits(computeDeterministicHash(winIdx, ""));
+        const isVisitorPass = activePassProfile && activePassProfile.role === "Visitor";
+        const passSalt = isVisitorPass ? `VISITOR|${activePassProfile.name}` : "";
+        const passCodeText = formatSixDigits(computeDeterministicHash(String(winIdx), passSalt));
+        const terminalCodeText = formatSixDigits(computeDeterministicHash(String(winIdx), ""));
 
-      const secText = `${remainingSec.toFixed(1)}s`;
-      const finalThree = remainingSec <= 3.0;
-      const arcStroke = finalThree ? "#f59e0b" : "#3b82f6";
-      const digitColor = finalThree ? "#f59e0b" : "#38bdf8";
+        const secText = `${remainingSec.toFixed(1)}s`;
+        const finalThree = remainingSec <= 3.0;
+        const arcStroke = finalThree ? "#f59e0b" : "#2563eb";
+        const digitColor = finalThree ? "#f59e0b" : "#38bdf8";
 
-      const pDigits = document.getElementById("passCodeDigits");
-      const pArc = document.getElementById("passRingArc");
-      const pSec = document.getElementById("passRingSec");
-      if (pDigits && pArc && pSec) {
-        if (pDigits.textContent !== passCodeText) {
-          pDigits.textContent = passCodeText;
-          pDigits.classList.remove("tick-pop");
-          void pDigits.offsetWidth;
-          pDigits.classList.add("tick-pop");
+        if (isVisitorPass) {
+          const pDigits = document.getElementById("passCodeDigits");
+          const pArc = document.getElementById("passRingArc");
+          const pSec = document.getElementById("passRingSec");
+          if (pDigits && pArc && pSec) {
+            if (pDigits.textContent !== passCodeText) {
+              pDigits.textContent = passCodeText;
+              pDigits.classList.remove("tick-pop");
+              void pDigits.offsetWidth;
+              pDigits.classList.add("tick-pop");
+            }
+            pDigits.style.color = digitColor;
+            pArc.style.strokeDashoffset = dashOffset.toFixed(2);
+            pArc.style.stroke = arcStroke;
+            pSec.textContent = secText;
+          }
         }
-        pDigits.style.color = digitColor;
-        pArc.style.strokeDashoffset = dashOffset.toFixed(2);
-        pArc.style.stroke = arcStroke;
-        pSec.textContent = secText;
-      }
 
-      const sDigits = document.getElementById("scannerCodeDigits");
-      const sArc = document.getElementById("scannerRingArc");
-      const sSec = document.getElementById("scannerRingSec");
-      if (sDigits && sArc && sSec) {
-        if (sDigits.textContent !== terminalCodeText) {
-          sDigits.textContent = terminalCodeText;
-          sDigits.classList.remove("tick-pop");
-          void sDigits.offsetWidth;
-          sDigits.classList.add("tick-pop");
+        const sDigits = document.getElementById("scannerCodeDigits");
+        const sArc = document.getElementById("scannerRingArc");
+        const sSec = document.getElementById("scannerRingSec");
+        if (sDigits && sArc && sSec) {
+          if (sDigits.textContent !== terminalCodeText) {
+            sDigits.textContent = terminalCodeText;
+            sDigits.classList.remove("tick-pop");
+            void sDigits.offsetWidth;
+            sDigits.classList.add("tick-pop");
+          }
+          sDigits.style.color = digitColor;
+          sArc.style.strokeDashoffset = dashOffset.toFixed(2);
+          sArc.style.stroke = arcStroke;
+          sSec.textContent = secText;
         }
-        sDigits.style.color = digitColor;
-        sArc.style.strokeDashoffset = dashOffset.toFixed(2);
-        sArc.style.stroke = arcStroke;
-        sSec.textContent = secText;
-      }
 
-      if (winIdx !== lastRenderedWindow) {
-        lastRenderedWindow = winIdx;
-        if (activePassProfile) {
-          drawEntryPassQr();
+        if (winIdx !== lastRenderedWindow) {
+          lastRenderedWindow = winIdx;
+          if (isVisitorPass) {
+            drawEntryPassQr();
+          }
+          if (projectedEventSession && projectedEventSession.mode === "ROTATING") {
+            drawProjectedEventQr();
+          }
         }
+
+        if (projectedEventSession && projectedEventSession.mode === "ROTATING") {
+          const peArc = document.getElementById("projectedEventRingArc");
+          const peSec = document.getElementById("projectedEventRingSec");
+          if (peArc && peSec) {
+            peArc.style.strokeDashoffset = dashOffset.toFixed(2);
+            peArc.style.stroke = arcStroke;
+            peSec.textContent = secText;
+          }
+        }
+      } catch (e) {
+        // Keep animation loop resilient
       }
 
       requestAnimationFrame(tickClockAndRings);
@@ -2744,7 +3391,9 @@
        ========================================================================== */
     function selectAppMode(mode) {
       currentMode = mode;
-      localStorage.setItem(STORAGE_KEYS.APP_MODE, mode);
+      try {
+        localStorage.setItem(STORAGE_KEYS.APP_MODE, mode);
+      } catch (e) {}
       renderAppShell();
     }
 
@@ -2754,8 +3403,11 @@
       const loggerView = document.getElementById("screenLogger");
       const scannerView = document.getElementById("screenScanner");
 
+      if (!splash || !header || !loggerView || !scannerView) return;
+
       if (!currentMode) {
         stopRearCamera();
+        stopEventCamera();
         splash.classList.remove("hidden");
         header.classList.add("hidden");
         loggerView.classList.add("hidden");
@@ -2770,18 +3422,22 @@
         stopRearCamera();
         scannerView.classList.add("hidden");
         loggerView.classList.remove("hidden");
-        document.getElementById("headerModePill").textContent = "Log Entry";
+        const modePill = document.getElementById("headerModePill");
+        if (modePill) modePill.textContent = "Log Entry";
         initLogEntryView();
       } else {
+        stopEventCamera();
         loggerView.classList.add("hidden");
         scannerView.classList.remove("hidden");
-        document.getElementById("headerModePill").textContent = "Verify & Log";
+        const modePill = document.getElementById("headerModePill");
+        if (modePill) modePill.textContent = "Verify & Log";
         initVerifyLogView();
       }
     }
 
     function openSettingsModal() {
       const modal = document.getElementById("settingsModal");
+      if (!modal) return;
       document.getElementById("modalModeLoggerBtn").classList.toggle("active", currentMode === "logger");
       document.getElementById("modalModeScannerBtn").classList.toggle("active", currentMode === "scanner");
 
@@ -2806,7 +3462,8 @@
     }
 
     function closeSettingsModal() {
-      document.getElementById("settingsModal").classList.add("hidden");
+      const modal = document.getElementById("settingsModal");
+      if (modal) modal.classList.add("hidden");
     }
 
     function switchModeFromSettings(mode) {
@@ -2828,7 +3485,9 @@
     function confirmUnpairTerminal() {
       stopRearCamera();
       terminalCert = null;
-      localStorage.removeItem(STORAGE_KEYS.TERMINAL);
+      try {
+        localStorage.removeItem(STORAGE_KEYS.TERMINAL);
+      } catch (e) {}
       cancelUnpairConfirm();
       closeSettingsModal();
       if (currentMode === "scanner") {
@@ -2860,7 +3519,7 @@
     }
 
     /* ==========================================================================
-       7. MODE A: "LOG ENTRY" (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       7. MODE A: "LOG ENTRY" (MY QR PASS & SCAN EVENT QR)
        ========================================================================== */
     const ENTRY_ROLE_CONFIGS = {
       "Student": {
@@ -2882,11 +3541,464 @@
     };
 
     function initLogEntryView() {
-      if (activePassProfile) {
-        showLivePassCard();
+      switchLoggerSubtab(activeLoggerSubtab);
+    }
+
+    function switchLoggerSubtab(tab) {
+      activeLoggerSubtab = tab === "scanEvent" ? "scanEvent" : "myPass";
+      const btnPass = document.getElementById("loggerTabMyPass");
+      const btnEvent = document.getElementById("loggerTabScanEvent");
+      const panelPass = document.getElementById("loggerPanelMyPass");
+      const panelEvent = document.getElementById("loggerPanelScanEvent");
+
+      if (!btnPass || !btnEvent || !panelPass || !panelEvent) return;
+
+      btnPass.classList.toggle("active", activeLoggerSubtab === "myPass");
+      btnPass.setAttribute("aria-selected", String(activeLoggerSubtab === "myPass"));
+      btnEvent.classList.toggle("active", activeLoggerSubtab === "scanEvent");
+      btnEvent.setAttribute("aria-selected", String(activeLoggerSubtab === "scanEvent"));
+
+      if (activeLoggerSubtab === "myPass") {
+        stopEventCamera();
+        panelEvent.classList.add("hidden");
+        panelPass.classList.remove("hidden");
+        if (activePassProfile) {
+          showLivePassCard();
+        } else {
+          showEntryFormCard(false);
+        }
       } else {
-        showEntryFormCard(false);
+        panelPass.classList.add("hidden");
+        panelEvent.classList.remove("hidden");
+        initScanEventView();
       }
+    }
+
+    function editAttendeeIdentity() {
+      switchLoggerSubtab("myPass");
+      if (activePassProfile) {
+        openEditDetails();
+      }
+    }
+
+    function hasCompleteAttendeeIdentity() {
+      if (!activePassProfile || !activePassProfile.name || !activePassProfile.name.trim()) {
+        return false;
+      }
+      if (activePassProfile.role !== "Visitor") {
+        return Boolean(activePassProfile.memberId && activePassProfile.memberId.trim() && activePassProfile.memberId !== "VISITOR");
+      }
+      return true;
+    }
+
+    function initScanEventView() {
+      const summaryEl = document.getElementById("attendeeIdentitySummary");
+      const subEl = document.getElementById("attendeeIdentitySub");
+      const promptCard = document.getElementById("missingIdentityPromptCard");
+      const scannerCard = document.getElementById("eventScannerCard");
+      const scanActiveBtn = document.getElementById("btnScanActiveEventQr");
+
+      if (hasCompleteAttendeeIdentity()) {
+        const idDisp = activePassProfile.role === "Visitor" ? "VISITOR" : activePassProfile.memberId;
+        summaryEl.textContent = `${activePassProfile.name} (${activePassProfile.role})`;
+        subEl.textContent = `ID: ${idDisp}`;
+        promptCard.classList.add("hidden");
+        scannerCard.classList.remove("hidden");
+      } else {
+        stopEventCamera();
+        summaryEl.textContent = "Identity Incomplete";
+        subEl.textContent = "Required before scanning an event QR";
+        promptCard.classList.remove("hidden");
+        scannerCard.classList.add("hidden");
+      }
+
+      projectedEventSession = safeReadJson(STORAGE_KEYS.PROJECTED_EVENT, null);
+      if (projectedEventSession && projectedEventSession.eventId && projectedEventSession.title) {
+        scanActiveBtn.classList.remove("hidden");
+        scanActiveBtn.textContent = `Scan Active Event QR (${projectedEventSession.title})`;
+      } else {
+        scanActiveBtn.classList.add("hidden");
+      }
+
+      renderMyEventAttendanceHistory();
+    }
+
+    function toggleEventCodeDrawer() {
+      const body = document.getElementById("eventCodeDrawerBody");
+      const arrow = document.getElementById("eventCodeDrawerArrow");
+      const opening = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !opening);
+      arrow.style.transform = opening ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    async function startEventCamera() {
+      if (!hasCompleteAttendeeIdentity()) {
+        showEventScanAlert("error", "Complete your Full Name and ID on My QR Pass first.");
+        return;
+      }
+
+      const video = document.getElementById("eventVideoEl");
+      const idle = document.getElementById("eventIdleView");
+      const beam = document.getElementById("eventBeamEl");
+      const btnStart = document.getElementById("btnStartEventCamera");
+      const btnStop = document.getElementById("btnStopEventCamera");
+      const hint = document.getElementById("eventCameraStatusHint");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        hint.textContent = "Camera unavailable in browser";
+        showEventScanAlert("warn", "Camera access is unavailable in this browser. Open 'Enter / Paste Event Code' below to submit the Event Code.");
+        return;
+      }
+
+      try {
+        eventCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment", width: { ideal: 500 }, height: { ideal: 500 } },
+          audio: false
+        });
+        video.srcObject = eventCameraStream;
+        await video.play();
+
+        video.classList.remove("hidden");
+        idle.classList.add("hidden");
+        beam.classList.remove("hidden");
+        btnStart.classList.add("hidden");
+        btnStop.classList.remove("hidden");
+
+        if ("BarcodeDetector" in window) {
+          eventBarcodeDetector = new BarcodeDetector({ formats: ["qr_code"] });
+          runEventCameraLoop();
+        } else {
+          showEventScanAlert("warn", "Rear camera active. If native QR decoding is unsupported on this browser, use 'Enter / Paste Event Code' below.");
+        }
+      } catch (err) {
+        hint.textContent = "Camera permission blocked";
+        showEventScanAlert("warn", "Rear camera blocked or unavailable. Use 'Enter / Paste Event Code' below.");
+      }
+    }
+
+    async function runEventCameraLoop() {
+      const video = document.getElementById("eventVideoEl");
+      if (!eventCameraStream || !eventBarcodeDetector) return;
+
+      try {
+        if (video.readyState >= 2) {
+          const codes = await eventBarcodeDetector.detect(video);
+          if (codes && codes.length > 0) {
+            const raw = codes[0].rawValue;
+            const now = Date.now();
+            if (raw && (raw !== lastEventCameraPayload || now - lastEventCameraTime > 2500)) {
+              lastEventCameraPayload = raw;
+              lastEventCameraTime = now;
+              processScannedEventPayload(raw);
+            }
+          }
+        }
+      } catch (e) {}
+
+      eventCameraLoopId = requestAnimationFrame(runEventCameraLoop);
+    }
+
+    function stopEventCamera() {
+      if (eventCameraLoopId) {
+        cancelAnimationFrame(eventCameraLoopId);
+        eventCameraLoopId = null;
+      }
+      if (eventCameraStream) {
+        eventCameraStream.getTracks().forEach(track => track.stop());
+        eventCameraStream = null;
+      }
+      const video = document.getElementById("eventVideoEl");
+      const idle = document.getElementById("eventIdleView");
+      const beam = document.getElementById("eventBeamEl");
+      const btnStart = document.getElementById("btnStartEventCamera");
+      const btnStop = document.getElementById("btnStopEventCamera");
+
+      if (video) {
+        video.srcObject = null;
+        video.classList.add("hidden");
+      }
+      if (idle) idle.classList.remove("hidden");
+      if (beam) beam.classList.add("hidden");
+      if (btnStart) btnStart.classList.remove("hidden");
+      if (btnStop) btnStop.classList.add("hidden");
+    }
+
+    function scanActiveProjectedEventQr() {
+      projectedEventSession = safeReadJson(STORAGE_KEYS.PROJECTED_EVENT, null);
+      if (!projectedEventSession || !projectedEventSession.eventId) {
+        showEventScanAlert("error", "No active Event QR session found on this device.");
+        return;
+      }
+      processScannedEventPayload(buildProjectedEventPayloadString(projectedEventSession));
+    }
+
+    function handleManualEventCodeSubmit() {
+      const input = document.getElementById("inputEventCodePayload");
+      const raw = input.value.trim();
+      if (!raw) {
+        showEventScanAlert("error", "Enter an Event Code or paste a raw Event QR payload.");
+        return;
+      }
+
+      projectedEventSession = safeReadJson(STORAGE_KEYS.PROJECTED_EVENT, null);
+      if (
+        projectedEventSession &&
+        projectedEventSession.eventId &&
+        raw.toUpperCase() === projectedEventSession.eventId.toUpperCase()
+      ) {
+        processScannedEventPayload(buildProjectedEventPayloadString(projectedEventSession));
+        input.value = "";
+        return;
+      }
+
+      processScannedEventPayload(raw);
+      input.value = "";
+    }
+
+    function persistMyEventAttendance() {
+      safeWriteJson(STORAGE_KEYS.EVENT_ATTENDANCE, myEventAttendanceRecords);
+    }
+
+    function processScannedEventPayload(rawText) {
+      if (!hasCompleteAttendeeIdentity()) {
+        showEventScanAlert("error", "Complete your Full Name and ID on My QR Pass before scanning an event QR.");
+        return;
+      }
+
+      const trimmed = String(rawText || "").trim();
+      if (!trimmed) return;
+
+      const todayKey = getDateKey(Date.now());
+      let eventId = "";
+      let eventTitle = "";
+      let venue = "";
+      let eventType = "LogMe Event";
+
+      if (trimmed.startsWith("LOGME-EVENT|")) {
+        const parts = trimmed.split("|");
+        if (parts.length !== 7 || parts[1] !== "v1") {
+          showEventScanAlert("error", "Invalid Event QR Format — Unrecognized LogMe event structure.");
+          return;
+        }
+
+        const [, , winStr, parsedEventId, parsedTitle, parsedVenue, hash] = parts;
+        if (!winStr || !parsedEventId || !parsedTitle) {
+          showEventScanAlert("error", "Invalid Event QR Format — Incomplete event fields.");
+          return;
+        }
+
+        if (winStr !== "STATIC") {
+          const winNum = Number(winStr);
+          if (Number.isNaN(winNum) || !isWindowFresh(winNum)) {
+            showEventScanAlert("error", "Event QR Expired — Scan the live code displayed on screen.");
+            return;
+          }
+        }
+
+        const expectedHash = computeDeterministicHash(winStr, `EVENT|${parsedEventId}|${parsedTitle}`);
+        if (hash !== expectedHash) {
+          showEventScanAlert("error", "Event QR Verification Failed — Invalid event signature.");
+          return;
+        }
+
+        eventId = parsedEventId;
+        eventTitle = parsedTitle;
+        venue = parsedVenue && parsedVenue !== "-" ? parsedVenue : "";
+      } else {
+        eventType = "School Event QR";
+        eventTitle = trimmed.length > 64 ? `${trimmed.slice(0, 61)}...` : trimmed;
+        eventId = `EXT-${computeDeterministicHash("EXT-EVT", trimmed.toUpperCase())}`;
+        venue = "";
+      }
+
+      const alreadyCheckedIn = myEventAttendanceRecords.some(
+        item => item.eventId === eventId && getDateKey(item.timestamp) === todayKey
+      );
+      if (alreadyCheckedIn) {
+        showEventScanAlert("warn", `Already Checked In — Attendance for "${eventTitle}" was already recorded today.`);
+        return;
+      }
+
+      const attendeeId = activePassProfile.role === "Visitor" ? "VISITOR" : activePassProfile.memberId;
+      const attendanceRecord = {
+        eventId: eventId,
+        eventTitle: eventTitle,
+        venue: venue,
+        eventType: eventType,
+        attendeeName: activePassProfile.name,
+        attendeeRole: activePassProfile.role,
+        attendeeId: attendeeId,
+        timestamp: Date.now()
+      };
+
+      myEventAttendanceRecords.unshift(attendanceRecord);
+      persistMyEventAttendance();
+
+      showEventVerifiedReadout(attendanceRecord);
+      renderMyEventAttendanceHistory();
+      showToast(`Attendance recorded for ${eventTitle}.`);
+    }
+
+    function showEventScanAlert(kind, message) {
+      const el = document.getElementById("eventScanResultBanner");
+      el.classList.remove("hidden", "alert-success", "alert-warn", "alert-error");
+      el.classList.add(kind === "warn" ? "alert-warn" : "alert-error");
+      el.textContent = message;
+    }
+
+    function showEventVerifiedReadout(rec) {
+      const el = document.getElementById("eventScanResultBanner");
+      el.classList.remove("hidden", "alert-success", "alert-warn", "alert-error");
+      el.classList.add("alert-success");
+
+      const dateTimeStr = `${formatFullDateHeading(getDateKey(rec.timestamp))} • ${formatEntryTime(rec.timestamp)}`;
+      const venueRow = rec.venue
+        ? `<div class="scan-readout-item"><span>Venue / Organizer</span>${escapeHtml(rec.venue)}</div>`
+        : "";
+
+      el.innerHTML = `
+        <div style="font-weight: 800; letter-spacing: 0.04em;">EVENT ATTENDANCE RECORDED</div>
+        <div class="scan-readout-grid">
+          <div class="scan-readout-item"><span>Event Title</span>${escapeHtml(rec.eventTitle)}</div>
+          <div class="scan-readout-item"><span>Event Code / ID</span><span class="mono" style="font-size: 0.74rem; color: var(--text-primary); text-transform: none; letter-spacing: 0;">${escapeHtml(rec.eventId)}</span></div>
+          <div class="scan-readout-item"><span>Attendee Name</span>${escapeHtml(rec.attendeeName)}</div>
+          <div class="scan-readout-item"><span>Role &amp; ID</span>${escapeHtml(rec.attendeeRole)} (${escapeHtml(rec.attendeeId)})</div>
+          ${venueRow}
+          <div class="scan-readout-item" style="grid-column: 1 / -1;"><span>Date &amp; Time</span>${escapeHtml(dateTimeStr)}</div>
+        </div>
+      `;
+    }
+
+    function promptClearEventHistory() {
+      if (myEventAttendanceRecords.length === 0) {
+        showToast("No event attendance history to clear.");
+        return;
+      }
+      document.getElementById("eventClearConfirmRow").classList.remove("hidden");
+    }
+
+    function cancelClearEventHistory() {
+      document.getElementById("eventClearConfirmRow").classList.add("hidden");
+    }
+
+    function confirmClearEventHistory() {
+      myEventAttendanceRecords = [];
+      persistMyEventAttendance();
+      cancelClearEventHistory();
+      renderMyEventAttendanceHistory();
+      showToast("Event attendance history cleared.");
+    }
+
+    function renderMyEventAttendanceHistory() {
+      const listEl = document.getElementById("myEventAttendanceList");
+      const countPill = document.getElementById("myEventCountPill");
+      if (!listEl || !countPill) return;
+
+      countPill.textContent = String(myEventAttendanceRecords.length);
+
+      if (myEventAttendanceRecords.length === 0) {
+        listEl.innerHTML = `
+          <div class="glass-card empty-state" style="padding: 32px 18px;">
+            <h4 class="section-title" style="font-size: 0.9rem;">No event attendance recorded yet</h4>
+            <p style="margin: 5px 0 0; font-size: 0.76rem; color: var(--text-secondary);">
+              Scan an attendance QR code displayed at a school event or assembly to save your record here.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const todayKey = getDateKey(Date.now());
+      const sorted = [...myEventAttendanceRecords].sort((a, b) => b.timestamp - a.timestamp);
+      const dayGroups = new Map();
+
+      sorted.forEach(item => {
+        const dKey = getDateKey(item.timestamp);
+        if (!dayGroups.has(dKey)) dayGroups.set(dKey, []);
+        dayGroups.get(dKey).push(item);
+      });
+
+      listEl.innerHTML = "";
+      dayGroups.forEach((items, dateKey) => {
+        const todayBadge = dateKey === todayKey ? `<span class="today-badge">TODAY</span>` : "";
+        const countLabel = items.length === 1 ? "1 Event" : `${items.length} Events`;
+
+        const rowsHtml = items.map(rec => {
+          const venueMeta = rec.venue ? ` • ${escapeHtml(rec.venue)}` : "";
+          return `
+            <div class="event-history-item">
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-size: 0.86rem; font-weight: 700; color: var(--text-primary);">
+                  ${escapeHtml(rec.eventTitle)}
+                </div>
+                <div class="mono" style="font-size: 0.7rem; color: var(--ice-light); margin-top: 2px;">
+                  ${escapeHtml(rec.eventId)}${venueMeta}
+                </div>
+                <div style="font-size: 0.7rem; color: var(--text-secondary); margin-top: 3px;">
+                  ${escapeHtml(rec.attendeeName)} • ${escapeHtml(rec.attendeeRole)} (${escapeHtml(rec.attendeeId)})
+                </div>
+              </div>
+              <div style="text-align: right; flex-shrink: 0;">
+                <div class="mono" style="font-size: 0.74rem; font-weight: 700; color: var(--sky-verified);">
+                  ${formatEntryTime(rec.timestamp)}
+                </div>
+                <span class="verified-tag" style="display: inline-block; margin-top: 4px;">Attended</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const dayCard = document.createElement("div");
+        dayCard.className = "glass-card day-card";
+        dayCard.innerHTML = `
+          <div class="day-card-header">
+            <div class="day-title-group">
+              <h4 class="day-title" style="font-size: 0.84rem;">${formatFullDateHeading(dateKey)}</h4>
+              ${todayBadge}
+            </div>
+            <span class="mono entry-count-badge">${countLabel}</span>
+          </div>
+          <div>${rowsHtml}</div>
+        `;
+        listEl.appendChild(dayCard);
+      });
+    }
+
+    function exportMyEventAttendanceCsv() {
+      if (myEventAttendanceRecords.length === 0) {
+        showToast("No event attendance records to export.");
+        return;
+      }
+
+      const sorted = [...myEventAttendanceRecords].sort((a, b) => b.timestamp - a.timestamp);
+      const csvRows = [["Date", "Time", "Event Title", "Event ID", "Venue / Organizer", "Attendee Name", "Role", "Member ID"]];
+
+      sorted.forEach(rec => {
+        const dStr = getDateKey(rec.timestamp);
+        const tStr = new Date(rec.timestamp).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+        const escapeCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
+        csvRows.push([
+          dStr,
+          escapeCell(tStr),
+          escapeCell(rec.eventTitle),
+          escapeCell(rec.eventId),
+          escapeCell(rec.venue || "-"),
+          escapeCell(rec.attendeeName),
+          escapeCell(rec.attendeeRole),
+          escapeCell(rec.attendeeId || "VISITOR")
+        ]);
+      });
+
+      const blob = new Blob([csvRows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `LogMe_Event_Attendance_${getDateKey(Date.now())}.csv`;
+      a.click();
+      showToast("Downloaded Event Attendance CSV.");
     }
 
     function setEntryRole(role) {
@@ -2900,13 +4012,24 @@
 
       const cfg = ENTRY_ROLE_CONFIGS[activeEntryRole];
       const groupId = document.getElementById("groupMemberId");
+      const chipEl = document.getElementById("formPassTypeChip");
+      const descEl = document.getElementById("formPassTypeDesc");
+      const btnSubmit = document.getElementById("btnGeneratePassSubmit");
 
       if (cfg.isVisitor) {
         groupId.classList.add("hidden");
+        chipEl.className = "mono badge-chip";
+        chipEl.textContent = "10s Live QR";
+        descEl.textContent = "Enter your full name below to generate a 10-second rotating offline visitor QR pass.";
+        btnSubmit.textContent = "Generate Visitor QR Pass";
       } else {
         groupId.classList.remove("hidden");
         document.getElementById("labelMemberId").innerHTML = cfg.idLabel;
         document.getElementById("inputMemberId").placeholder = cfg.idPlaceholder;
+        chipEl.className = "mono badge-chip-sky";
+        chipEl.textContent = "No Expiry Pass";
+        descEl.textContent = "Select your role and enter your details below to generate your persistent offline member QR pass.";
+        btnSubmit.textContent = "Generate Member QR Pass";
       }
     }
 
@@ -2940,20 +4063,21 @@
         memberId: cfg.isVisitor ? "VISITOR" : rawMemberId.toUpperCase()
       };
 
-      localStorage.setItem(STORAGE_KEYS.ACTIVE_PASS, JSON.stringify(activePassProfile));
+      safeWriteJson(STORAGE_KEYS.ACTIVE_PASS, activePassProfile);
       showLivePassCard();
-      showToast("Live QR pass generated.");
+      showToast(cfg.isVisitor ? "Live visitor QR pass generated." : "Persistent member QR pass generated.");
     }
 
     function buildQrPayloadString(profile) {
-      const win = getEpochWindow(0);
-      const idToken = profile.role === "Visitor" ? "VISITOR" : sanitizePipe(profile.memberId);
-      const hash = computeDeterministicHash(win, `${idToken}|${profile.name}`);
+      const isVisitor = profile.role === "Visitor";
+      const windowToken = isVisitor ? String(getEpochWindow(0)) : "STATIC";
+      const idToken = isVisitor ? "VISITOR" : sanitizePipe(profile.memberId);
+      const hash = computeDeterministicHash(windowToken, `${idToken}|${profile.name}`);
 
       return [
         "LOGME",
         "v1",
-        String(win),
+        windowToken,
         sanitizePipe(profile.role),
         sanitizePipe(profile.name),
         idToken,
@@ -2987,15 +4111,27 @@
 
       const memberChip = document.getElementById("passVerifiedChip");
       const idLine = document.getElementById("passIdLine");
+      const memberSyncBox = document.getElementById("memberPersistentSyncBox");
+      const visitorSyncBox = document.getElementById("visitorRotatingSyncBox");
+      const footnoteEl = document.getElementById("passFootnoteText");
       const isMember = isMemberRole(activePassProfile.role);
 
       memberChip.classList.toggle("hidden", !isMember);
 
-      if (activePassProfile.role === "Visitor") {
+      if (!isMember) {
         idLine.textContent = "ID: VISITOR";
+        memberSyncBox.classList.add("hidden");
+        visitorSyncBox.classList.remove("hidden");
+        footnoteEl.textContent = "Visitor QR code and verification code refresh automatically every 10 seconds.";
       } else {
         const idPrefix = activePassProfile.role === "Student" ? "Student ID" : "Staff ID";
         idLine.textContent = `${idPrefix}: ${activePassProfile.memberId}`;
+        visitorSyncBox.classList.add("hidden");
+        memberSyncBox.classList.remove("hidden");
+
+        const staticRefCode = computeDeterministicHash("STATIC", `${activePassProfile.memberId}|${activePassProfile.name}`);
+        document.getElementById("memberStaticCodeDigits").textContent = formatSixDigits(staticRefCode);
+        footnoteEl.textContent = "Persistent Member Pass — Does not expire. Present at any authorized terminal to record entry.";
       }
 
       drawEntryPassQr();
@@ -3026,7 +4162,7 @@
     }
 
     /* ==========================================================================
-       8. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER & MANUAL WALK-IN)
+       8. MODE B: "VERIFY & LOG" (TERMINAL GATE, PROJECTOR, EXCEL/CSV & SCANNER)
        ========================================================================== */
     function initVerifyLogView() {
       const gateCard = document.getElementById("terminalGateCard");
@@ -3042,9 +4178,595 @@
         gateCard.classList.add("hidden");
         workspace.classList.remove("hidden");
         document.getElementById("pairedTerminalLabel").textContent = terminalCert.terminalName;
+        renderProjectedEventState();
+        renderRegistryCardState();
         refreshScanLocalPassLabel();
         switchVerifySubtab(activeVerifySubtab);
       }
+    }
+
+    /* 8A. ORGANIZER: PROJECT EVENT ATTENDANCE QR GENERATOR */
+    function toggleProjectEventDrawer() {
+      const body = document.getElementById("projectEventDrawerBody");
+      const arrow = document.getElementById("projectEventDrawerArrow");
+      const opening = body.classList.contains("hidden");
+      body.classList.toggle("hidden", !opening);
+      arrow.style.transform = opening ? "rotate(180deg)" : "rotate(0deg)";
+    }
+
+    function setProjectedEventMode(mode) {
+      activeProjectedEventMode = mode === "ROTATING" ? "ROTATING" : "STATIC";
+      document.getElementById("btnEventModeStatic").classList.toggle("active", activeProjectedEventMode === "STATIC");
+      document.getElementById("btnEventModeRotating").classList.toggle("active", activeProjectedEventMode === "ROTATING");
+    }
+
+    function buildProjectedEventPayloadString(session) {
+      const winToken = session.mode === "ROTATING" ? String(getEpochWindow(0)) : "STATIC";
+      const safeTitle = sanitizePipe(session.title);
+      const safeVenue = sanitizePipe(session.venue) || "-";
+      const hash = computeDeterministicHash(winToken, `EVENT|${session.eventId}|${safeTitle}`);
+
+      return [
+        "LOGME-EVENT",
+        "v1",
+        winToken,
+        session.eventId,
+        safeTitle,
+        safeVenue,
+        hash
+      ].join("|");
+    }
+
+    function drawProjectedEventQr() {
+      if (!projectedEventSession) return;
+      const canvas = document.getElementById("eventQrCanvas");
+      if (!canvas) return;
+      OfflineQrGenerator.renderCanvas(canvas, buildProjectedEventPayloadString(projectedEventSession));
+    }
+
+    function handleGenerateProjectedEventQr() {
+      const title = sanitizePipe(document.getElementById("inputEventTitle").value);
+      const venue = sanitizePipe(document.getElementById("inputEventVenue").value);
+      const errBox = document.getElementById("projectEventError");
+
+      if (!title) {
+        errBox.textContent = "Event Title is required.";
+        errBox.classList.remove("hidden");
+        document.getElementById("inputEventTitle").focus();
+        return;
+      }
+
+      errBox.classList.add("hidden");
+
+      const codeNum = Math.floor(1000 + Math.random() * 9000);
+      projectedEventSession = {
+        eventId: `EVT-${codeNum}`,
+        title: title,
+        venue: venue,
+        mode: activeProjectedEventMode,
+        createdAt: Date.now()
+      };
+
+      safeWriteJson(STORAGE_KEYS.PROJECTED_EVENT, projectedEventSession);
+      renderProjectedEventState();
+      showToast(`Projecting Event QR (${projectedEventSession.eventId}).`);
+    }
+
+    function endProjectedEventQr() {
+      projectedEventSession = null;
+      try {
+        localStorage.removeItem(STORAGE_KEYS.PROJECTED_EVENT);
+      } catch (e) {}
+      renderProjectedEventState();
+      showToast("Projected Event QR session ended.");
+    }
+
+    function renderProjectedEventState() {
+      const stage = document.getElementById("projectedEventStage");
+      const btnEnd = document.getElementById("btnEndProjectedEvent");
+      if (!stage || !btnEnd) return;
+
+      if (!projectedEventSession || !projectedEventSession.eventId) {
+        stage.classList.add("hidden");
+        btnEnd.classList.add("hidden");
+        return;
+      }
+
+      document.getElementById("projectEventDrawerBody").classList.remove("hidden");
+      document.getElementById("projectEventDrawerArrow").style.transform = "rotate(180deg)";
+
+      stage.classList.remove("hidden");
+      btnEnd.classList.remove("hidden");
+
+      document.getElementById("projectedEventTitleDisplay").textContent = projectedEventSession.title;
+      const venueEl = document.getElementById("projectedEventVenueDisplay");
+      if (projectedEventSession.venue) {
+        venueEl.textContent = projectedEventSession.venue;
+        venueEl.classList.remove("hidden");
+      } else {
+        venueEl.classList.add("hidden");
+      }
+
+      document.getElementById("projectedEventCodeText").textContent = projectedEventSession.eventId;
+
+      const isRotating = projectedEventSession.mode === "ROTATING";
+      const modeBadge = document.getElementById("projectedEventModeBadge");
+      const staticBadge = document.getElementById("projectedEventStaticBadge");
+      const ringBox = document.getElementById("projectedEventRingBox");
+
+      modeBadge.textContent = isRotating ? "10s ROTATING" : "STATIC QR";
+      staticBadge.classList.toggle("hidden", isRotating);
+      ringBox.classList.toggle("hidden", !isRotating);
+
+      drawProjectedEventQr();
+    }
+
+    /* 8B. TERMINAL-SPECIFIC EXCEL (.xlsx) & CSV (.csv) ID REGISTRY VERIFIER */
+    function normalizeRegistryId(rawId) {
+      return String(rawId || "").trim().toUpperCase();
+    }
+
+    function normalizePersonName(rawName) {
+      return String(rawName || "").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function persistTerminalIdRegistry() {
+      if (terminalIdRegistry) {
+        safeWriteJson(STORAGE_KEYS.ID_REGISTRY, terminalIdRegistry);
+      } else {
+        try {
+          localStorage.removeItem(STORAGE_KEYS.ID_REGISTRY);
+        } catch (e) {}
+      }
+    }
+
+    function downloadRegistryCsvTemplate() {
+      const headerOnlyCsv = "ID,Full Name,Role\n";
+      const blob = new Blob([headerOnlyCsv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "LogMe_ID_Registry_Template.csv";
+      a.click();
+      showToast("Downloaded header-only CSV template.");
+    }
+
+    function renderRegistryCardState() {
+      const pill = document.getElementById("registryStatusPill");
+      const activePanel = document.getElementById("registryActivePanel");
+      const fileNameEl = document.getElementById("registryFileNameText");
+      const summaryEl = document.getElementById("registrySummaryText");
+      const btnStrict = document.getElementById("btnPolicyStrict");
+      const btnFlag = document.getElementById("btnPolicyFlag");
+
+      if (!pill || !activePanel) return;
+
+      if (!terminalIdRegistry || !terminalIdRegistry.count) {
+        pill.textContent = "Not Loaded";
+        pill.style.color = "var(--text-secondary)";
+        pill.style.borderColor = "rgba(148,163,184,0.28)";
+        pill.style.background = "rgba(148,163,184,0.12)";
+        activePanel.classList.add("hidden");
+        return;
+      }
+
+      pill.textContent = "Active";
+      pill.style.color = "var(--sky-verified)";
+      pill.style.borderColor = "rgba(56,189,248,0.38)";
+      pill.style.background = "rgba(56,189,248,0.16)";
+      activePanel.classList.remove("hidden");
+      cancelRemoveRegistryConfirm();
+
+      fileNameEl.textContent = terminalIdRegistry.fileName || "Uploaded Roster";
+      const uploadedTime = terminalIdRegistry.uploadedAt
+        ? new Date(terminalIdRegistry.uploadedAt).toLocaleString([], {
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+          })
+        : "";
+      const countLabel = terminalIdRegistry.count === 1
+        ? "1 registered ID"
+        : `${terminalIdRegistry.count} registered IDs`;
+      summaryEl.textContent = uploadedTime ? `${countLabel} • Loaded ${uploadedTime}` : countLabel;
+
+      const policy = terminalIdRegistry.policy === "flag" ? "flag" : "strict";
+      btnStrict.className = policy === "strict" ? "policy-pill-btn active-strict" : "policy-pill-btn";
+      btnFlag.className = policy === "flag" ? "policy-pill-btn active-flag" : "policy-pill-btn";
+    }
+
+    function setRegistryPolicy(policyMode) {
+      if (!terminalIdRegistry) return;
+      terminalIdRegistry.policy = policyMode === "flag" ? "flag" : "strict";
+      persistTerminalIdRegistry();
+      renderRegistryCardState();
+      showToast(
+        terminalIdRegistry.policy === "strict"
+          ? "Policy set to Strict Block Unregistered."
+          : "Policy set to Flag Unregistered."
+      );
+    }
+
+    function promptRemoveRegistryConfirm() {
+      document.getElementById("registryInfoRow").classList.add("hidden");
+      document.getElementById("registryRemoveConfirmRow").classList.remove("hidden");
+    }
+
+    function cancelRemoveRegistryConfirm() {
+      const confirmRow = document.getElementById("registryRemoveConfirmRow");
+      const infoRow = document.getElementById("registryInfoRow");
+      if (confirmRow) confirmRow.classList.add("hidden");
+      if (infoRow) infoRow.classList.remove("hidden");
+    }
+
+    function confirmRemoveRegistry() {
+      terminalIdRegistry = null;
+      persistTerminalIdRegistry();
+      document.getElementById("registryUploadFeedback").classList.add("hidden");
+      renderRegistryCardState();
+      showToast("Terminal ID registry removed.");
+    }
+
+    function showRegistryFeedback(isError, msg) {
+      const el = document.getElementById("registryUploadFeedback");
+      el.classList.remove("hidden", "alert-error", "alert-success");
+      el.classList.add(isError ? "alert-error" : "alert-success");
+      el.textContent = msg;
+    }
+
+    async function handleRegistryFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+
+      const lowerName = file.name.toLowerCase();
+      try {
+        let rows = [];
+        if (lowerName.endsWith(".csv")) {
+          const text = await file.text();
+          rows = parseCsvRows(text);
+        } else if (lowerName.endsWith(".xlsx")) {
+          const buf = await file.arrayBuffer();
+          rows = await parseXlsxRows(buf);
+        } else {
+          showRegistryFeedback(true, "Unsupported format. Upload an Excel (.xlsx) or CSV (.csv) file.");
+          return;
+        }
+
+        const parsedRegistry = buildRegistryFromRows(rows);
+        if (parsedRegistry.count === 0) {
+          showRegistryFeedback(true, "No valid Student or Staff IDs found in the uploaded file.");
+          return;
+        }
+
+        const existingPolicy = terminalIdRegistry && terminalIdRegistry.policy ? terminalIdRegistry.policy : "strict";
+        terminalIdRegistry = {
+          fileName: file.name,
+          uploadedAt: Date.now(),
+          count: parsedRegistry.count,
+          entries: parsedRegistry.entries,
+          policy: existingPolicy
+        };
+        persistTerminalIdRegistry();
+        renderRegistryCardState();
+        showRegistryFeedback(false, `Loaded ${parsedRegistry.count} registered ID${parsedRegistry.count === 1 ? "" : "s"} from "${file.name}".`);
+        showToast("Terminal ID registry updated.");
+      } catch (err) {
+        showRegistryFeedback(true, err && err.message ? err.message : "Unable to read spreadsheet file. Ensure it is a valid .xlsx or .csv.");
+      }
+    }
+
+    function parseCsvRows(csvText) {
+      const cleanText = String(csvText || "").replace(/^\uFEFF/, "");
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field.trim());
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function columnLettersToIndex(letters) {
+      let col = 0;
+      const up = String(letters || "").toUpperCase();
+      for (let i = 0; i < up.length; i++) {
+        const code = up.charCodeAt(i);
+        if (code >= 65 && code <= 90) {
+          col = col * 26 + (code - 64);
+        }
+      }
+      return Math.max(0, col - 1);
+    }
+
+    async function inflateRawBytes(compressedUint8) {
+      if (typeof DecompressionStream === "undefined") {
+        throw new Error("This browser does not support native .xlsx decompression. Export your Excel sheet as .csv and upload.");
+      }
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compressedUint8);
+      writer.close();
+      const resp = new Response(ds.readable);
+      const ab = await resp.arrayBuffer();
+      return new Uint8Array(ab);
+    }
+
+    async function parseXlsxRows(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+
+      let eocdOffset = -1;
+      const minSearch = Math.max(0, bytes.length - 65558);
+      for (let i = bytes.length - 22; i >= minSearch; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          eocdOffset = i;
+          break;
+        }
+      }
+      if (eocdOffset === -1) {
+        throw new Error("Invalid Excel (.xlsx) archive structure.");
+      }
+
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const decoder = new TextDecoder("utf-8");
+      const zipEntries = {};
+
+      let ptr = cdOffset;
+      for (let i = 0; i < totalEntries && ptr + 46 <= bytes.length; i++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const compressionMethod = view.getUint16(ptr + 10, true);
+        const compressedSize = view.getUint32(ptr + 20, true);
+        const fileNameLen = view.getUint16(ptr + 28, true);
+        const extraLen = view.getUint16(ptr + 30, true);
+        const commentLen = view.getUint16(ptr + 32, true);
+        const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+        const entryName = decoder.decode(bytes.subarray(ptr + 46, ptr + 46 + fileNameLen));
+        ptr += 46 + fileNameLen + extraLen + commentLen;
+
+        if (localHeaderOffset + 30 <= bytes.length && view.getUint32(localHeaderOffset, true) === 0x04034b50) {
+          const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+          const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+          const rawSlice = bytes.subarray(dataStart, dataStart + compressedSize);
+          zipEntries[entryName] = { compressionMethod, rawSlice };
+        }
+      }
+
+      async function readZipEntryText(path) {
+        const item = zipEntries[path];
+        if (!item) return null;
+        if (item.compressionMethod === 0) {
+          return decoder.decode(item.rawSlice);
+        }
+        if (item.compressionMethod === 8) {
+          const inflated = await inflateRawBytes(item.rawSlice);
+          return decoder.decode(inflated);
+        }
+        throw new Error("Unsupported compression in Excel workbook.");
+      }
+
+      const sharedStrings = [];
+      const sharedXmlText = await readZipEntryText("xl/sharedStrings.xml");
+      if (sharedXmlText) {
+        const ssDoc = new DOMParser().parseFromString(sharedXmlText, "application/xml");
+        const siNodes = ssDoc.getElementsByTagName("si");
+        for (let i = 0; i < siNodes.length; i++) {
+          const tNodes = siNodes[i].getElementsByTagName("t");
+          let combined = "";
+          for (let j = 0; j < tNodes.length; j++) {
+            combined += tNodes[j].textContent || "";
+          }
+          sharedStrings.push(combined);
+        }
+      }
+
+      let sheetPath = zipEntries["xl/worksheets/sheet1.xml"] ? "xl/worksheets/sheet1.xml" : null;
+      if (!sheetPath) {
+        const sheetKeys = Object.keys(zipEntries)
+          .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+          .sort();
+        sheetPath = sheetKeys[0] || null;
+      }
+      if (!sheetPath) {
+        throw new Error("No worksheet found inside Excel file.");
+      }
+
+      const sheetXmlText = await readZipEntryText(sheetPath);
+      const sheetDoc = new DOMParser().parseFromString(sheetXmlText, "application/xml");
+      const rowNodes = sheetDoc.getElementsByTagName("row");
+      const parsedRows = [];
+
+      for (let r = 0; r < rowNodes.length; r++) {
+        const cells = rowNodes[r].getElementsByTagName("c");
+        const rowArr = [];
+        for (let c = 0; c < cells.length; c++) {
+          const cellEl = cells[c];
+          const ref = cellEl.getAttribute("r") || "";
+          const colMatch = ref.match(/^([A-Z]+)/i);
+          const colIdx = colMatch ? columnLettersToIndex(colMatch[1]) : c;
+          const cellType = cellEl.getAttribute("t") || "";
+
+          let valStr = "";
+          if (cellType === "s") {
+            const vNode = cellEl.getElementsByTagName("v")[0];
+            const sIdx = vNode ? parseInt(vNode.textContent, 10) : -1;
+            valStr = (sIdx >= 0 && sharedStrings[sIdx] !== undefined) ? sharedStrings[sIdx] : "";
+          } else if (cellType === "inlineStr") {
+            const tNodes = cellEl.getElementsByTagName("t");
+            for (let t = 0; t < tNodes.length; t++) valStr += tNodes[t].textContent || "";
+          } else {
+            const vNode = cellEl.getElementsByTagName("v")[0];
+            valStr = vNode ? (vNode.textContent || "") : "";
+          }
+
+          rowArr[colIdx] = String(valStr).trim();
+        }
+        parsedRows.push(rowArr);
+      }
+
+      return parsedRows;
+    }
+
+    function buildRegistryFromRows(rows) {
+      const nonEmptyRows = (rows || []).filter(r =>
+        Array.isArray(r) && r.some(cell => String(cell || "").trim() !== "")
+      );
+      if (nonEmptyRows.length === 0) {
+        return { count: 0, entries: {} };
+      }
+
+      const idHeaders = new Set(["id", "student id", "staff id", "member id", "employee id", "id number", "student_id", "staff_id", "member_id"]);
+      const nameHeaders = new Set(["full name", "name", "student name", "staff name", "member name", "fullname", "full_name"]);
+      const roleHeaders = new Set(["role", "type", "category", "position"]);
+
+      let idCol = 0;
+      let nameCol = 1;
+      let roleCol = 2;
+      let startRow = 0;
+
+      const firstRowNorm = nonEmptyRows[0].map(c => String(c || "").trim().toLowerCase());
+      const detectedIdIdx = firstRowNorm.findIndex(h => idHeaders.has(h));
+      const detectedNameIdx = firstRowNorm.findIndex(h => nameHeaders.has(h));
+      const detectedRoleIdx = firstRowNorm.findIndex(h => roleHeaders.has(h));
+
+      if (detectedIdIdx !== -1 || detectedNameIdx !== -1 || detectedRoleIdx !== -1) {
+        idCol = detectedIdIdx !== -1 ? detectedIdIdx : 0;
+        nameCol = detectedNameIdx !== -1 ? detectedNameIdx : -1;
+        roleCol = detectedRoleIdx !== -1 ? detectedRoleIdx : -1;
+        startRow = 1;
+      }
+
+      const entries = {};
+      let count = 0;
+
+      for (let i = startRow; i < nonEmptyRows.length; i++) {
+        const row = nonEmptyRows[i];
+        const rawId = row[idCol];
+        const normId = normalizeRegistryId(rawId);
+        if (!normId || normId === "VISITOR") continue;
+
+        const regName = nameCol >= 0 && row[nameCol] ? String(row[nameCol]).trim() : "";
+        const regRole = roleCol >= 0 && row[roleCol] ? String(row[roleCol]).trim() : "";
+
+        if (!entries[normId]) count++;
+        entries[normId] = {
+          id: normId,
+          name: regName,
+          role: regRole
+        };
+      }
+
+      return { count, entries };
+    }
+
+    function verifyEntryAgainstTerminalRegistry(role, fullName, memberId) {
+      if (role === "Visitor") {
+        return {
+          allowed: true,
+          status: "Visitor",
+          registeredName: ""
+        };
+      }
+
+      if (!terminalIdRegistry || !terminalIdRegistry.entries || !terminalIdRegistry.count) {
+        return {
+          allowed: true,
+          status: "Unchecked",
+          registeredName: ""
+        };
+      }
+
+      const normId = normalizeRegistryId(memberId);
+      const match = terminalIdRegistry.entries[normId];
+
+      if (!match) {
+        if (terminalIdRegistry.policy === "flag") {
+          return {
+            allowed: true,
+            status: "Unregistered",
+            registeredName: ""
+          };
+        }
+        return {
+          allowed: false,
+          status: "Unregistered",
+          registeredName: "",
+          rejectMessage: `Unregistered ID: ${normId} is not listed on this terminal's registry.`
+        };
+      }
+
+      if (match.name && normalizePersonName(match.name) !== normalizePersonName(fullName)) {
+        return {
+          allowed: true,
+          status: "Name Mismatch",
+          registeredName: match.name
+        };
+      }
+
+      return {
+        allowed: true,
+        status: "Registered",
+        registeredName: match.name || ""
+      };
+    }
+
+    function renderRegistryStatusBadge(status) {
+      const s = status || "Unchecked";
+      if (s === "Registered") {
+        return `<span class="reg-tag-verified">Registered</span>`;
+      }
+      if (s === "Name Mismatch") {
+        return `<span class="reg-tag-warn">Name Mismatch</span>`;
+      }
+      if (s === "Unregistered") {
+        return `<span class="reg-tag-error">Unregistered</span>`;
+      }
+      if (s === "Visitor") {
+        return `<span class="reg-tag-neutral">Visitor</span>`;
+      }
+      return `<span class="reg-tag-neutral">Not Checked</span>`;
     }
 
     function toggleAdminGenerator() {
@@ -3060,7 +4782,7 @@
       const setupKey = `LM-SETUP-${code}`;
       if (!issuedKeys.includes(setupKey)) {
         issuedKeys.push(setupKey);
-        localStorage.setItem(STORAGE_KEYS.ISSUED_KEYS, JSON.stringify(issuedKeys));
+        safeWriteJson(STORAGE_KEYS.ISSUED_KEYS, issuedKeys);
       }
       document.getElementById("generatedSetupKeyField").value = setupKey;
       document.getElementById("inputSetupKey").value = setupKey;
@@ -3098,14 +4820,14 @@
       }
 
       usedKeys.push(keyVal);
-      localStorage.setItem(STORAGE_KEYS.USED_KEYS, JSON.stringify(usedKeys));
+      safeWriteJson(STORAGE_KEYS.USED_KEYS, usedKeys);
 
       terminalCert = {
         terminalName: termName,
         setupKey: keyVal,
         pairedAt: Date.now()
       };
-      localStorage.setItem(STORAGE_KEYS.TERMINAL, JSON.stringify(terminalCert));
+      safeWriteJson(STORAGE_KEYS.TERMINAL, terminalCert);
 
       errBox.classList.add("hidden");
       showToast(`Terminal "${termName}" authorized.`);
@@ -3149,7 +4871,7 @@
     }
 
     /* ==========================================================================
-       9. MANUAL WALK-IN ENTRY (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       9. MANUAL WALK-IN ENTRY (3 ROLES)
        ========================================================================== */
     function toggleWalkInDrawer() {
       const panel = document.getElementById("walkInDrawerPanel");
@@ -3211,13 +4933,24 @@
         return;
       }
 
+      const resolvedId = activeWalkInRole === "Visitor" ? "VISITOR" : rawId;
+      const regCheck = verifyEntryAgainstTerminalRegistry(activeWalkInRole, fullName, resolvedId);
+      if (!regCheck.allowed) {
+        errBox.textContent = regCheck.rejectMessage;
+        errBox.classList.remove("hidden");
+        showScanAlert("error", regCheck.rejectMessage);
+        return;
+      }
+
       errBox.classList.add("hidden");
 
       const record = {
         name: fullName,
-        memberId: activeWalkInRole === "Visitor" ? "VISITOR" : rawId,
+        memberId: resolvedId,
         role: activeWalkInRole,
         method: "Walk-In",
+        registryStatus: regCheck.status,
+        registeredName: regCheck.registeredName || "",
         terminal: terminalCert.terminalName,
         timestamp: Date.now()
       };
@@ -3295,9 +5028,7 @@
             }
           }
         }
-      } catch (e) {
-        // Ignore transient camera frame errors
-      }
+      } catch (e) {}
 
       cameraLoopId = requestAnimationFrame(runCameraScanLoop);
     }
@@ -3336,7 +5067,7 @@
     }
 
     function scanActiveLogEntryPass() {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACTIVE_PASS) || "null");
+      const saved = safeReadJson(STORAGE_KEYS.ACTIVE_PASS, null);
       if (!saved || !saved.name) {
         showScanAlert("error", "No active Log Entry pass found on this device. Switch to Log Entry in Settings first.");
         return;
@@ -3369,39 +5100,87 @@
       }
 
       const [, , winStr, role, name, idToken, hash] = parts;
-      const winNum = Number(winStr);
 
-      if (!role || !name || !idToken || Number.isNaN(winNum)) {
+      if (!role || !name || !idToken || !winStr) {
         showScanAlert("error", "Invalid QR Format — Incomplete pass fields.");
         return;
       }
 
-      if (!isWindowFresh(winNum)) {
-        showScanAlert("error", "Pass Expired — Ask Visitor to Refresh");
+      const isVisitor = role === "Visitor";
+
+      if (isVisitor) {
+        const winNum = Number(winStr);
+        if (Number.isNaN(winNum)) {
+          showScanAlert("error", "Invalid QR Format — Invalid visitor window token.");
+          return;
+        }
+        if (!isWindowFresh(winNum)) {
+          showScanAlert("error", "Visitor Pass Expired — Ask Visitor to Refresh");
+          return;
+        }
+        const expectedVisitorHash = computeDeterministicHash(String(winNum), `${idToken}|${name}`);
+        if (hash !== expectedVisitorHash) {
+          showScanAlert("error", "Pass Verification Failed — Invalid pass signature.");
+          return;
+        }
+
+        const activeWin = getEpochWindow(0);
+        const visitorGuardKey = `VISITOR:${name.toLowerCase()}:${activeWin}`;
+        if (duplicateWindowGuard[visitorGuardKey]) {
+          showScanAlert("error", "Already Logged — Duplicate Window Active");
+          return;
+        }
+        duplicateWindowGuard[visitorGuardKey] = true;
+      } else {
+        // Persistent STATIC Member Pass (zero expiry check, 5s anti-double-tap cooldown)
+        const expectedMemberHash = computeDeterministicHash(winStr, `${idToken}|${name}`);
+        if (hash !== expectedMemberHash) {
+          showScanAlert("error", "Pass Verification Failed — Invalid member pass signature.");
+          return;
+        }
+
+        const now = Date.now();
+        const memberCooldownKey = `${role}:${idToken.toUpperCase()}`;
+        if (memberScanCooldown[memberCooldownKey] && now - memberScanCooldown[memberCooldownKey] < 5000) {
+          showScanAlert("warn", "Already Logged — Please wait 5 seconds before rescanning the same pass.");
+          return;
+        }
+
+        const regCheck = verifyEntryAgainstTerminalRegistry(role, name, idToken);
+        if (!regCheck.allowed) {
+          showScanAlert("error", regCheck.rejectMessage);
+          return;
+        }
+
+        memberScanCooldown[memberCooldownKey] = now;
+
+        const record = {
+          name: name,
+          memberId: idToken,
+          role: role,
+          method: "QR Pass",
+          registryStatus: regCheck.status,
+          registeredName: regCheck.registeredName || "",
+          terminal: terminalCert.terminalName,
+          timestamp: now
+        };
+
+        logbookRecords.unshift(record);
+        persistLogbookRecords();
+        refreshRecordsCountBadge();
+
+        showVerifiedReadout(record);
+        renderDaySeparatedRecords();
         return;
       }
-
-      const expectedHash = computeDeterministicHash(winNum, `${idToken}|${name}`);
-      if (hash !== expectedHash) {
-        showScanAlert("error", "Pass Verification Failed — Invalid pass signature.");
-        return;
-      }
-
-      const activeWin = getEpochWindow(0);
-      const personIdentityKey = idToken !== "VISITOR" ? idToken : `VISITOR:${name.toLowerCase()}`;
-      const guardKey = `${personIdentityKey}:${activeWin}`;
-
-      if (duplicateWindowGuard[guardKey]) {
-        showScanAlert("error", "Already Logged — Duplicate Window Active");
-        return;
-      }
-      duplicateWindowGuard[guardKey] = true;
 
       const record = {
         name: name,
         memberId: idToken,
         role: role,
         method: "QR Pass",
+        registryStatus: "Visitor",
+        registeredName: "",
         terminal: terminalCert.terminalName,
         timestamp: Date.now()
       };
@@ -3424,20 +5203,29 @@
     function showVerifiedReadout(rec) {
       const el = document.getElementById("scanResultBanner");
       el.classList.remove("hidden", "alert-success", "alert-warn", "alert-error");
-      el.classList.add("alert-success");
+      const isWarnState = rec.registryStatus === "Unregistered" || rec.registryStatus === "Name Mismatch";
+      el.classList.add(isWarnState ? "alert-warn" : "alert-success");
 
       const idDisplay = rec.memberId || "VISITOR";
       const timeDisplay = formatEntryTime(rec.timestamp);
       const methodLabel = rec.method || "QR Pass";
+      const regBadgeHtml = renderRegistryStatusBadge(rec.registryStatus);
+      const mismatchNote = rec.registryStatus === "Name Mismatch" && rec.registeredName
+        ? `<div style="margin-top: 8px; font-size: 0.72rem; color: var(--amber-warn);">Roster Name on File: <strong>${escapeHtml(rec.registeredName)}</strong></div>`
+        : "";
 
       el.innerHTML = `
-        <div style="font-weight: 800; letter-spacing: 0.04em;">ENTRY LOGGED • ${timeDisplay} (${escapeHtml(methodLabel)})</div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <span style="font-weight: 800; letter-spacing: 0.04em;">ENTRY LOGGED • ${timeDisplay} (${escapeHtml(methodLabel)})</span>
+          ${regBadgeHtml}
+        </div>
         <div class="scan-readout-grid">
           <div class="scan-readout-item"><span>Full Name</span>${escapeHtml(rec.name)}</div>
           <div class="scan-readout-item"><span>Role</span>${escapeHtml(rec.role)}</div>
           <div class="scan-readout-item"><span>Member ID</span><span class="mono" style="font-size: 0.74rem; color: var(--text-primary); text-transform: none; letter-spacing: 0;">${escapeHtml(idDisplay)}</span></div>
           <div class="scan-readout-item"><span>Terminal</span>${escapeHtml(rec.terminal || "")}</div>
         </div>
+        ${mismatchNote}
       `;
     }
 
@@ -3513,7 +5301,8 @@
         const maskedId = maskMemberId(entry.memberId);
         const methodVal = entry.method || "QR Pass";
         const terminalVal = entry.terminal || "";
-        const searchTarget = `${entry.name} ${entry.memberId || ""} ${maskedId} ${entry.role} ${terminalVal} ${methodVal}`.toLowerCase();
+        const regStatusVal = entry.registryStatus || (entry.role === "Visitor" ? "Visitor" : "Unchecked");
+        const searchTarget = `${entry.name} ${entry.memberId || ""} ${maskedId} ${entry.role} ${terminalVal} ${methodVal} ${regStatusVal}`.toLowerCase();
         if (query && !searchTarget.includes(query)) return;
 
         if (!dayGroups.has(dKey)) dayGroups.set(dKey, []);
@@ -3553,6 +5342,11 @@
           const displayedId = maskMemberId(rec.memberId);
           const methodStr = rec.method || "QR Pass";
           const methodBadgeClass = methodStr === "Walk-In" ? "method-tag-walkin" : "method-tag-qr";
+          const regStatus = rec.registryStatus || (rec.role === "Visitor" ? "Visitor" : "Unchecked");
+          const regBadgeHtml = renderRegistryStatusBadge(regStatus);
+          const mismatchSub = regStatus === "Name Mismatch" && rec.registeredName
+            ? `<div style="font-size: 0.68rem; color: var(--amber-warn); margin-top: 2px;">File: ${escapeHtml(rec.registeredName)}</div>`
+            : "";
 
           return `
             <tr>
@@ -3560,9 +5354,13 @@
               <td>
                 <div style="font-weight: 700; color: var(--text-primary);">${escapeHtml(rec.name)}</div>
                 <div class="mono" style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px;">${escapeHtml(displayedId)}</div>
+                ${mismatchSub}
               </td>
               <td style="white-space: nowrap;">
                 <span class="role-tag">${escapeHtml(rec.role)}</span>
+              </td>
+              <td style="white-space: nowrap;">
+                ${regBadgeHtml}
               </td>
               <td style="color: var(--text-secondary); white-space: nowrap;">${escapeHtml(rec.terminal || "-")}</td>
               <td style="white-space: nowrap;">
@@ -3589,6 +5387,7 @@
                   <th>Time</th>
                   <th>Full Name &amp; ID</th>
                   <th>Role</th>
+                  <th>Registry</th>
                   <th>Terminal</th>
                   <th>Method</th>
                 </tr>
@@ -3610,7 +5409,7 @@
       }
 
       const sorted = [...logbookRecords].sort((a, b) => b.timestamp - a.timestamp);
-      const csvRows = [["Date", "Time", "Full Name", "Role", "Member ID", "Method", "Terminal"]];
+      const csvRows = [["Date", "Time", "Full Name", "Role", "Member ID", "Registry Status", "Method", "Terminal"]];
 
       sorted.forEach(rec => {
         const dStr = getDateKey(rec.timestamp);
@@ -3620,12 +5419,14 @@
           second: "2-digit"
         });
         const escapeCell = v => `"${String(v || "").replace(/"/g, '""')}"`;
+        const regStatus = rec.registryStatus || (rec.role === "Visitor" ? "Visitor" : "Unchecked");
         csvRows.push([
           dStr,
           escapeCell(tStr),
           escapeCell(rec.name),
           escapeCell(rec.role),
           escapeCell(rec.memberId || "VISITOR"),
+          escapeCell(regStatus),
           escapeCell(rec.method || "QR Pass"),
           escapeCell(rec.terminal || (terminalCert ? terminalCert.terminalName : "Terminal"))
         ]);
@@ -3640,11 +5441,25 @@
     }
 
     /* ==========================================================================
-       12. INITIALIZATION
+       12. SAFE DOMContentLoaded INITIALIZATION
        ========================================================================== */
-    renderAppShell();
-    requestAnimationFrame(tickClockAndRings);
-    runNativeBootSequence();
+    function bootApplication() {
+      try {
+        renderAppShell();
+      } catch (e) {}
+
+      try {
+        requestAnimationFrame(tickClockAndRings);
+      } catch (e) {}
+
+      initBootOverlayDismissal();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootApplication);
+    } else {
+      bootApplication();
+    }
   </script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 </body>
