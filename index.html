@@ -11,7 +11,7 @@
   --bg: #04060b;
   --bg-elev: #0a1020;
   --card: #0d1528;
-  --card-soft: rgba(15, 23, 42, 0.86);
+  --card-soft: rgba(15, 23, 42, 0.88);
   --line: rgba(96, 165, 250, 0.22);
   --line-strong: rgba(96, 165, 250, 0.42);
   --cobalt: #3b82f6;
@@ -30,7 +30,7 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--bg);
+  background: #04060b;
   color: var(--txt);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
   line-height: 1.45;
@@ -56,64 +56,6 @@ button, input, select, textarea {
 
 button { cursor: pointer; border: none; background: none; }
 
-/* =========================================================
-   BOOT OVERLAY — 100% OPAQUE #04060b (ZERO BLEED-THROUGH)
-   ========================================================= */
-@keyframes bootFadeOut {
-  0%, 78% { opacity: 1; visibility: visible; }
-  100% { opacity: 0; visibility: hidden; pointer-events: none; }
-}
-
-@keyframes bootBarFill {
-  0% { transform: scaleX(0.08); }
-  65% { transform: scaleX(0.82); }
-  100% { transform: scaleX(1); }
-}
-
-@keyframes pulseRing {
-  0%, 100% { transform: scale(1); opacity: 0.35; }
-  50% { transform: scale(1.06); opacity: 0.85; }
-}
-
-#bootOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background-color: #04060b;
-  background-image: radial-gradient(65% 42% at 50% 28%, #0f2147 0%, #04060b 75%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  animation: bootFadeOut 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-#bootOverlay.hidden {
-  display: none !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-}
-
-.boot-stage {
-  position: relative;
-  width: 196px;
-  height: 196px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.boot-stage i {
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(96, 165, 250, 0.24);
-  animation: pulseRing 2.6s infinite ease-in-out;
-}
-
-.boot-stage i:nth-child(1) { inset: 0; animation-delay: 0.4s; }
-.boot-stage i:nth-child(2) { inset: 28px; }
-
 .app-emblem {
   width: 92px;
   height: 92px;
@@ -126,40 +68,6 @@ button { cursor: pointer; border: none; background: none; }
   position: relative;
 }
 
-.boot-title {
-  margin: 18px 0 2px;
-  font-size: 2rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.boot-kicker {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #60a5fa;
-}
-
-.boot-bar {
-  margin-top: 26px;
-  width: 168px;
-  height: 4px;
-  border-radius: 99px;
-  background: rgba(148, 163, 184, 0.18);
-  overflow: hidden;
-}
-
-.boot-bar span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, var(--sky), var(--cobalt), var(--indigo));
-  transform-origin: left center;
-  animation: bootBarFill 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
 /* =========================================================
    TOP NAVIGATION BAR
    ========================================================= */
@@ -167,7 +75,7 @@ button { cursor: pointer; border: none; background: none; }
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(4, 6, 11, 0.88);
+  background: rgba(4, 6, 11, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
@@ -350,7 +258,7 @@ button { cursor: pointer; border: none; background: none; }
 
 .role-card:hover, .role-card:active {
   border-color: var(--line-strong);
-  background: rgba(19, 31, 58, 0.92);
+  background: rgba(19, 31, 58, 0.94);
 }
 
 .role-card:active { transform: scale(0.99); }
@@ -952,25 +860,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 </head>
 <body>
 
-<!-- OPAQUE SINGLE-LAYER BOOT SPLASH -->
-<div id="bootOverlay" aria-hidden="true">
-  <div class="boot-stage">
-    <i></i><i></i>
-    <div class="app-emblem">
-      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-        <path d="M10 17V12C10 10.8954 10.8954 10 12 10H17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M31 10H36C37.1046 10 38 10.8954 38 12V17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M10 31V36C10 37.1046 10.8954 38 12 38H17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-        <path d="M17.5 16.5V31.5H23.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M23.5 27.5L28 32L37.5 22.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-  </div>
-  <div class="boot-title">LogMe</div>
-  <div class="boot-kicker">Digital Logbook</div>
-  <div class="boot-bar"><span></span></div>
-</div>
-
 <!-- TOP NAVIGATION -->
 <header class="topbar">
   <div class="topbar-inner">
@@ -1176,7 +1065,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
        ========================================================= -->
   <section class="screen" id="screenVerify">
 
-    <!-- TERMINAL AUTHORIZATION CARD (SHOWN UNTIL TERMINAL IS ACTIVATED) -->
+    <!-- TERMINAL AUTHORIZATION CARD -->
     <div class="card" id="terminalAuthCard">
       <h3 class="card-title">Authorize Logbook Terminal</h3>
       <p class="card-sub">Activate this device as an official verification desk using a single-use terminal setup code.</p>
@@ -1366,29 +1255,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   "use strict";
 
   /* =========================================================
-     1. BOOT SPLASH DISMISSAL (ZERO BLEED-THROUGH / NO DOUBLE SPLASH)
-     ========================================================= */
-  var bootEl = document.getElementById("bootOverlay");
-  var isAndroidWebView = /; wv\)/i.test(navigator.userAgent) ||
-    typeof window.Capacitor !== "undefined" ||
-    typeof window.Android !== "undefined";
-
-  function hideBootOverlay() {
-    if (bootEl) bootEl.classList.add("hidden");
-  }
-
-  if (isAndroidWebView) {
-    // Android native splash already displayed before WebView load
-    hideBootOverlay();
-  } else {
-    window.addEventListener("DOMContentLoaded", function () {
-      setTimeout(hideBootOverlay, 1050);
-    });
-    setTimeout(hideBootOverlay, 1300);
-  }
-
-  /* =========================================================
-     2. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-6, ECC M)
+     1. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
      ========================================================= */
   var QRGen = (function () {
     var GF_EXP = new Array(512);
@@ -1438,8 +1305,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return res.slice(dataBytes.length);
     }
 
-    // Version specs for Error Correction Level M (1 through 8)
-    // [version, size, totalDataBytes, ecBytesPerBlock, numBlocks, alignCenters]
     var SPECS = [
       [1, 21, 16, 10, 1, []],
       [2, 25, 28, 16, 1, [6, 18]],
@@ -1472,7 +1337,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       var numBlocks = spec[4];
       var align = spec[5];
 
-      // Build bit stream (Byte mode 0100)
       var bits = [];
       function pushBits(val, len) {
         for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1);
@@ -1497,7 +1361,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         padToggle ^= 1;
       }
 
-      // Split into blocks & interleave
       var shortBlockLen = Math.floor(totalData / numBlocks);
       var longBlocks = totalData % numBlocks;
       var dataBlocks = [];
@@ -1524,7 +1387,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         }
       }
 
-      // Module grid: null = unreserved, 0/1 = light/dark
       var grid = Array.from({ length: size }, function () { return new Array(size).fill(null); });
       var isFunc = Array.from({ length: size }, function () { return new Array(size).fill(false); });
 
@@ -1550,7 +1412,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       placeFinder(0, size - 7);
       placeFinder(size - 7, 0);
 
-      // Alignment patterns
       if (align.length >= 2) {
         for (var ai = 0; ai < align.length; ai++) {
           for (var aj = 0; aj < align.length; aj++) {
@@ -1566,13 +1427,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         }
       }
 
-      // Timing patterns
       for (var t = 8; t < size - 8; t++) {
         if (!isFunc[6][t]) setFunc(6, t, t % 2 === 0);
         if (!isFunc[t][6]) setFunc(t, 6, t % 2 === 0);
       }
 
-      // Dark module & reserve format info
       setFunc(size - 8, 8, true);
       for (var f = 0; f < 9; f++) {
         if (!isFunc[8][f]) setFunc(8, f, false);
@@ -1583,7 +1442,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         if (!isFunc[size - 1 - f2][8]) setFunc(size - 1 - f2, 8, false);
       }
 
-      // Version info for ver >= 7
       if (ver >= 7) {
         var vBits = ver === 7 ? 0x07c94 : 0x085bc;
         for (var vi = 0; vi < 18; vi++) {
@@ -1595,7 +1453,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         }
       }
 
-      // Zig-zag data placement
       var bitIdx = 0;
       var totalBits = finalCW.length * 8;
       var dirUp = true;
@@ -1611,7 +1468,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
                 bitVal = (finalCW[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
                 bitIdx++;
               }
-              // Apply Mask 0: (row + cc) % 2 === 0
               if ((row + cc) % 2 === 0) bitVal ^= 1;
               grid[row][cc] = bitVal;
             }
@@ -1620,7 +1476,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         dirUp = !dirUp;
       }
 
-      // Format info for ECC Level M (00) + Mask 0 (000) -> 0x5412
       var fmt = 0x5412;
       for (var i2 = 0; i2 < 15; i2++) {
         var fBit = (fmt >>> i2) & 1;
@@ -1664,7 +1519,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   })();
 
   /* =========================================================
-     3. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
+     2. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
      ========================================================= */
   function parseCsvText(text) {
     var rows = [];
@@ -1726,7 +1581,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var entries = {};
     var pos = 0;
 
-    // Locate End of Central Directory (EOCD)
     var eocdOffset = -1;
     for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
       if (view.getUint32(i, true) === 0x06054b50) {
@@ -1839,7 +1693,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var instructors = {};
     if (!matrix || !matrix.length) return { students: students, instructors: instructors };
 
-    // Detect side-by-side layout (e.g. STUDENTS at A2 / ID:Name at A3:B3 and INSTRUCTOR at E2 / ID:Name at E3:F3)
     var blockDefs = [];
     for (var r = 0; r < Math.min(8, matrix.length); r++) {
       var row = matrix[r] || [];
@@ -1860,7 +1713,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         var nameCol = bd.startCol + 1;
         var startRow = bd.headerRow + 1;
 
-        // Check if next row has "ID" / "Name" subheaders
         var subRow = matrix[startRow] || [];
         var c0 = (subRow[idCol] || "").toLowerCase();
         var c1 = (subRow[nameCol] || "").toLowerCase();
@@ -1883,7 +1735,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return { students: students, instructors: instructors };
     }
 
-    // Single-table parsing (with or without headers)
     var idColIdx = 0;
     var nameColIdx = 1;
     var roleColIdx = -1;
@@ -1934,7 +1785,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     4. APPLICATION STATE & STORAGE
+     3. APPLICATION STATE & STORAGE
      ========================================================= */
   var KEYS = {
     PROFILE: "logme_profile_v1",
@@ -1978,7 +1829,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   };
 
   /* =========================================================
-     5. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
+     4. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
      ========================================================= */
   function computeHashInt(str) {
     var h1 = 0x811c9dc5;
@@ -2041,7 +1892,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     6. NAVIGATION & NETWORK STATUS
+     5. NAVIGATION & NETWORK STATUS
      ========================================================= */
   var screenHome = document.getElementById("screenHome");
   var screenEntry = document.getElementById("screenEntry");
@@ -2093,7 +1944,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   updateNetPill();
 
   /* =========================================================
-     7. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
+     6. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
      ========================================================= */
   var tabMyPass = document.getElementById("tabMyPass");
   var tabEventScan = document.getElementById("tabEventScan");
@@ -2206,7 +2057,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* 60FPS ANIMATION LOOP FOR 10-SECOND QR ROTATION & RING */
-  var CIRCUMFERENCE = 2 * Math.PI * 21; // 131.95
+  var CIRCUMFERENCE = 2 * Math.PI * 21;
   var ringArc = document.getElementById("ringArc");
   var ringSecText = document.getElementById("ringSecText");
   var dispClock = document.getElementById("dispClock");
@@ -2223,7 +2074,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
     if (dispClock) dispClock.textContent = get24Clock(nowDate);
 
-    // Update Active Pass QR if visible
     if (state.profile && document.getElementById("passDisplayCard").style.display !== "none") {
       var fraction = remaining / 10;
       ringArc.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - fraction));
@@ -2240,7 +2090,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       }
     }
 
-    // Update Rotating Event QR if active
     var eventOut = document.getElementById("eventQrOutput");
     if (eventOut && eventOut.style.display !== "none" && state.eventQrMode === "ROTATING") {
       if (win !== state.lastEventQrWindow) {
@@ -2257,7 +2106,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   requestAnimationFrame(tickLoop);
 
   /* =========================================================
-     8. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
+     7. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
      ========================================================= */
   var activeStreams = { event: null, desk: null };
   var activeTimers = { event: null, desk: null };
@@ -2335,7 +2184,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     9. EVENT QR CHECK-IN (ATTENDEE SIDE)
+     8. EVENT QR CHECK-IN (ATTENDEE SIDE)
      ========================================================= */
   function showBanner(el, type, html) {
     el.className = "alert-banner show " + type;
@@ -2345,7 +2194,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function processEventQrPayload(raw) {
     var banner = document.getElementById("eventScanBanner");
     var parts = String(raw || "").trim().split("|");
-    // Format: LOGME-EVENT|v1|STATIC|<title>|<csum> OR LOGME-EVENT|v1|ROT|<win>|<title>|<csum>
     if (parts[0] !== "LOGME-EVENT" || parts[1] !== "v1") {
       showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a recognized LogMe Event QR code.");
       return;
@@ -2380,7 +2228,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var dateStr = getDateStamp(now);
     var timeStr = getTimeStamp(now);
 
-    // Prevent duplicate check-in for the same event on the same date
     var already = state.eventLogs.some(function (item) {
       return item.date === dateStr && item.title.toLowerCase() === title.toLowerCase();
     });
@@ -2452,7 +2299,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   /* =========================================================
-     10. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
+     9. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
      ========================================================= */
   var currentSetupCode = "";
 
@@ -2482,7 +2329,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       activatedAt: getDateStamp(new Date()) + " " + getTimeStamp(new Date())
     };
     saveJSON(KEYS.TERMINAL, state.terminal);
-    generateNewSetupCode(); // single-use consumed
+    generateNewSetupCode();
     renderTerminalState();
   });
 
@@ -2636,7 +2483,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function processPassPayload(raw) {
     var banner = document.getElementById("deskScanBanner");
     var parts = String(raw || "").trim().split("|");
-    // Format: LOGME|v1|<win>|<ROLE>|<FULL_NAME>|<ID_OR_VISITOR>|<CHECKSUM>
     if (parts.length !== 7 || parts[0] !== "LOGME" || parts[1] !== "v1") {
       showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a valid LogMe rotating pass.");
       return;
@@ -2660,7 +2506,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return;
     }
 
-    // Duplicate scan guard for the same 10-second window
     var dupKey = win + "|" + role + "|" + idVal + "|" + name;
     if (state.recentScanCache[dupKey]) {
       return;
@@ -2677,12 +2522,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return;
     }
 
-    var finalStatus = check.ok ? check.status : check.status;
     var rec = recordEntry({
       role: role,
       name: name,
       id: idVal,
-      status: finalStatus
+      status: check.status
     });
 
     var alertStyle = check.ok ? "alert-ok" : "alert-warn";
@@ -2705,7 +2549,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     inp.value = "";
   });
 
-  // Walk-in role selector & save
   var walkinBtns = document.querySelectorAll("#walkinRolePicker .seg-btn");
   walkinBtns.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -2746,7 +2589,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>Manual Check-In Saved at " + escapeHtml(rec.time) + ":</b> " + escapeHtml(rec.name));
   });
 
-  // Organizer Event QR Projector
   var emodeBtns = document.querySelectorAll("#eventModePicker .seg-btn");
   emodeBtns.forEach(function (b) {
     b.addEventListener("click", function () {
@@ -2772,7 +2614,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     }
   });
 
-  // Render Day-Separated Logbook Records
   function renderLogbookRecords() {
     var container = document.getElementById("logbookRecordsList");
     var summary = document.getElementById("recordsSummaryText");
@@ -2853,7 +2694,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   /* =========================================================
-     11. SETTINGS MODAL CONTROLS
+     10. SETTINGS MODAL CONTROLS
      ========================================================= */
   var settingsModal = document.getElementById("settingsModal");
   document.getElementById("btnSettings").addEventListener("click", function () {
