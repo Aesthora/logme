@@ -464,6 +464,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 .modal-card { width: 100%; max-width: 440px; background: #0b1224; border: 1px solid var(--line-strong); border-radius: 24px; padding: 20px; }
 .empty-note { text-align: center; padding: 22px 12px; color: var(--mut); font-size: 0.83rem; border: 1px dashed var(--line); border-radius: 14px; }
 </style>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#04060b" />
 </head>
 <body>
 
@@ -1063,11 +1065,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         dirUp = !dirUp;
       }
       var fmt = 0x5412;
-      for (var i2 = 0; i2 < 15; i2++) {
-        var fBit = (fmt >>> i2) & 1;
-        if (i2 < 6) grid[8][i2] = fBit; else if (i2 < 8) grid[8][i2 + 1] = fBit; else grid[8][size - 15 + i2] = fBit;
-        if (i2 < 8) grid[size - 1 - i2][8] = fBit; else if (i2 < 9) grid[15 - i2][8] = fBit; else grid[14 - i2][8] = fBit;
-      }
+      function fmtBit(n) { return (fmt >>> n) & 1; }
+      for (var f1 = 0; f1 < 6; f1++) grid[f1][8] = fmtBit(f1);
+      grid[7][8] = fmtBit(6); grid[8][8] = fmtBit(7); grid[8][7] = fmtBit(8);
+      for (var f3 = 9; f3 < 15; f3++) grid[8][14 - f3] = fmtBit(f3);
+      for (var f4 = 0; f4 < 8; f4++) grid[8][size - 1 - f4] = fmtBit(f4);
+      for (var f5 = 8; f5 < 15; f5++) grid[size - 15 + f5][8] = fmtBit(f5);
       return grid;
     }
 
@@ -2114,5 +2117,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   else if (state.lastMode === "entry" && state.profile) showScreen("entry", false);
 })();
 </script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
