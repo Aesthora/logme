@@ -11,7 +11,7 @@
   --bg: #04060b;
   --bg-elev: #0a1020;
   --card: #0d1528;
-  --card-soft: rgba(15, 23, 42, 0.88);
+  --card-soft: rgba(15, 23, 42, 0.9);
   --line: rgba(96, 165, 250, 0.22);
   --line-strong: rgba(96, 165, 250, 0.42);
   --cobalt: #3b82f6;
@@ -62,7 +62,7 @@ button { cursor: pointer; border: none; background: none; }
 }
 
 @keyframes bootBarFill {
-  0% { transform: scaleX(0.06); }
+  0% { transform: scaleX(0.08); }
   55% { transform: scaleX(0.76); }
   100% { transform: scaleX(1); }
 }
@@ -73,7 +73,7 @@ button { cursor: pointer; border: none; background: none; }
 }
 
 @keyframes emblemPop {
-  0% { opacity: 0; transform: scale(0.88) translateY(8px); }
+  0% { opacity: 0; transform: scale(0.9) translateY(6px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -99,7 +99,7 @@ button { cursor: pointer; border: none; background: none; }
 }
 
 @keyframes fadeSlideUp {
-  0% { opacity: 0; transform: translateY(12px); }
+  0% { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
@@ -118,7 +118,7 @@ button { cursor: pointer; border: none; background: none; }
   align-items: center;
   justify-content: center;
   padding: 24px;
-  animation: bootCurtaFade 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bootCurtaFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 #bootOverlay::before {
@@ -150,19 +150,9 @@ button { cursor: pointer; border: none; background: none; }
   border: 1px solid rgba(96, 165, 250, 0.28);
 }
 
-.boot-stage i:nth-child(1) {
-  inset: 0;
-  animation: pulseRingOuter 2.2s infinite ease-in-out;
-}
-
-.boot-stage i:nth-child(2) {
-  inset: 28px;
-  animation: pulseRingInner 2.2s infinite ease-in-out;
-}
-
-.boot-stage .app-emblem {
-  animation: emblemPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+.boot-stage i:nth-child(1) { inset: 0; animation: pulseRingOuter 2.2s infinite ease-in-out; }
+.boot-stage i:nth-child(2) { inset: 28px; animation: pulseRingInner 2.2s infinite ease-in-out; }
+.boot-stage .app-emblem { animation: emblemPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
 .boot-title {
   position: relative;
@@ -170,7 +160,7 @@ button { cursor: pointer; border: none; background: none; }
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.03em;
-  animation: fadeSlideUp 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.4s 0.06s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boot-kicker {
@@ -180,7 +170,7 @@ button { cursor: pointer; border: none; background: none; }
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #60a5fa;
-  animation: fadeSlideUp 0.45s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.4s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boot-bar {
@@ -191,7 +181,7 @@ button { cursor: pointer; border: none; background: none; }
   border-radius: 99px;
   background: rgba(148, 163, 184, 0.16);
   overflow: hidden;
-  animation: fadeSlideUp 0.4s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeSlideUp 0.35s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boot-bar span {
@@ -202,7 +192,7 @@ button { cursor: pointer; border: none; background: none; }
   border-radius: 99px;
   background: linear-gradient(90deg, var(--sky), var(--cobalt), var(--indigo));
   transform-origin: left center;
-  animation: bootBarFill 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: bootBarFill 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   overflow: hidden;
 }
 
@@ -212,7 +202,7 @@ button { cursor: pointer; border: none; background: none; }
   inset: 0;
   width: 45%;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: barShimmer 0.8s linear infinite;
+  animation: barShimmer 0.75s linear infinite;
 }
 
 .app-emblem {
@@ -266,13 +256,13 @@ body.pc-site .container {
   body.pc-site .role-cards {
     grid-template-columns: 1fr 1fr;
   }
-  body.pc-site #terminalWorkspace {
+  body.pc-site #terminalWorkspace.active-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
     align-items: start;
   }
-  body.pc-site #terminalWorkspace > .card {
+  body.pc-site #terminalWorkspace.active-grid > .card {
     margin-bottom: 0;
   }
 }
@@ -309,9 +299,7 @@ body.pc-site .container {
   transition: background 0.16s, border-color 0.16s;
 }
 
-.mode-pill:hover {
-  border-color: var(--line-strong);
-}
+.mode-pill:hover { border-color: var(--line-strong); }
 
 .top-right {
   display: flex;
@@ -371,31 +359,8 @@ body.pc-site .container {
 .screen { display: none; }
 .screen.active {
   display: block;
-  animation: screenSwitchIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .home-stage {
-  animation: fadeSlideUp 0.45s 0.02s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .home-hero h1 {
-  animation: fadeSlideUp 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .home-hero .kicker {
-  animation: fadeSlideUp 0.45s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .home-hero p {
-  animation: fadeSlideUp 0.45s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .role-card:nth-child(1) {
-  animation: fadeSlideUp 0.48s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-body.ready #screenHome.active .role-card:nth-child(2) {
-  animation: fadeSlideUp 0.48s 0.27s cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 1;
+  animation: screenSwitchIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .home-hero {
@@ -419,19 +384,9 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   border: 1px solid rgba(96, 165, 250, 0.24);
 }
 
-.home-stage i:nth-child(1) {
-  inset: 0;
-  animation: pulseRingOuter 4.6s infinite ease-in-out;
-}
-
-.home-stage i:nth-child(2) {
-  inset: 28px;
-  animation: pulseRingInner 4.6s infinite ease-in-out;
-}
-
-.home-stage .app-emblem {
-  animation: emblemBreath 4.2s infinite ease-in-out;
-}
+.home-stage i:nth-child(1) { inset: 0; animation: pulseRingOuter 4.6s infinite ease-in-out; }
+.home-stage i:nth-child(2) { inset: 28px; animation: pulseRingInner 4.6s infinite ease-in-out; }
+.home-stage .app-emblem { animation: emblemBreath 4.2s infinite ease-in-out; }
 
 .home-hero h1 {
   margin: 4px 0 2px;
@@ -481,17 +436,9 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   transform: translateY(-1px);
 }
 
-.role-card:active {
-  transform: scale(0.988);
-}
-
-.role-card .chev {
-  transition: transform 0.18s ease;
-}
-
-.role-card:hover .chev {
-  transform: translateX(3px);
-}
+.role-card:active { transform: scale(0.988); }
+.role-card .chev { transition: transform 0.18s ease; }
+.role-card:hover .chev { transform: translateX(3px); }
 
 .role-ico {
   width: 52px;
@@ -523,13 +470,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   font-size: 0.84rem;
   color: var(--mut);
   line-height: 1.4;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #bootOverlay, #bootOverlay *, .home-stage i, .home-stage .app-emblem, .screen.active, .role-card {
-    animation: none !important;
-    transition: none !important;
-  }
 }
 
 .card {
@@ -647,7 +587,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
 }
 
 .btn:active { transform: scale(0.985); }
-
 .btn-full { width: 100%; }
 
 .btn-primary {
@@ -791,9 +730,7 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   transition: transform 0.2s ease;
 }
 
-.qr-frame.pulse-refresh {
-  transform: scale(0.975);
-}
+.qr-frame.pulse-refresh { transform: scale(0.975); }
 
 .qr-frame canvas {
   display: block;
@@ -1004,9 +941,7 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   font-weight: 700;
 }
 
-.day-group {
-  margin-top: 14px;
-}
+.day-group { margin-top: 14px; }
 
 .day-head {
   display: flex;
@@ -1051,10 +986,7 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   margin-top: 2px;
 }
 
-.log-right {
-  text-align: right;
-  flex-shrink: 0;
-}
+.log-right { text-align: right; flex-shrink: 0; }
 
 .log-time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -1181,7 +1113,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 <header class="topbar">
   <div class="topbar-inner">
     <div style="display:flex;align-items:center;gap:8px;">
-      <button class="brand-btn" id="btnHomeLogo" title="Switch Role">
+      <button type="button" class="brand-btn" id="btnHomeLogo" title="Switch Role">
         <span class="mini-emblem">
           <svg width="17" height="17" viewBox="0 0 48 48" fill="none">
             <path d="M10 17V12C10 10.8954 10.8954 10 12 10H17" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
@@ -1193,12 +1125,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         </span>
         <span>LogMe</span>
       </button>
-      <button class="mode-pill" id="modeBadgeBtn" title="Change Mode">Select Role</button>
-      <button class="mode-pill" id="btnPcSiteToggle" title="Toggle PC Site Layout">PC Site: Off</button>
+      <button type="button" class="mode-pill" id="modeBadgeBtn" title="Change Mode">Select Role</button>
+      <button type="button" class="mode-pill" id="btnPcSiteToggle" title="Toggle PC Site Layout">PC Site: Off</button>
     </div>
     <div class="top-right">
       <span class="status-pill" id="netPill"><i></i><span id="netText">Offline Ready</span></span>
-      <button class="icon-btn" id="btnSettings" aria-label="Settings">
+      <button type="button" class="icon-btn" id="btnSettings" aria-label="Settings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
@@ -1229,7 +1161,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     </div>
 
     <div class="role-cards">
-      <button class="role-card" id="goEntryBtn">
+      <button type="button" class="role-card" id="goEntryBtn">
         <div class="role-ico">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/>
@@ -1242,7 +1174,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </button>
 
-      <button class="role-card" id="goVerifyBtn">
+      <button type="button" class="role-card" id="goVerifyBtn">
         <div class="role-ico">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/>
@@ -1259,8 +1191,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   <section class="screen" id="screenEntry">
     <div class="subtabs">
-      <button class="subtab active" id="tabMyPass">My QR Pass</button>
-      <button class="subtab" id="tabEventScan">Scan Event QR</button>
+      <button type="button" class="subtab active" id="tabMyPass">My QR Pass</button>
+      <button type="button" class="subtab" id="tabEventScan">Scan Event QR</button>
     </div>
 
     <div id="viewMyPass">
@@ -1338,10 +1270,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <div class="row-between" style="margin-bottom:10px;">
           <div>
             <h3 class="card-title">Scan Event Attendance QR</h3>
-            <p class="card-sub" style="margin-bottom:0;">Point your camera at the organizer's Event QR code or use an Event Code.</p>
+            <p class="card-sub" style="margin-bottom:0;">Scan the organizer's Event QR code, upload a QR image, or use an Event Code.</p>
           </div>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn btn-secondary btn-sm" id="btnToggleUseCode">Use Code</button>
+            <label class="btn btn-secondary btn-sm file-btn-wrap">
+              <span>Scan Image</span>
+              <input type="file" id="fileEventQrImage" accept="image/*" />
+            </label>
             <button type="button" class="btn btn-primary btn-sm" id="btnToggleEventCam">Start Camera</button>
           </div>
         </div>
@@ -1515,7 +1451,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       <div class="card">
         <div class="row-between">
           <div>
-            <h3 class="card-title">Logbook Records</h3>
+            <h3 class="card-title">Who Attended (Logbook Records)</h3>
             <p class="card-sub" style="margin-bottom:0;" id="recordsSummaryText">0 entries recorded on this terminal.</p>
           </div>
           <div style="display:flex;gap:6px;">
@@ -1524,7 +1460,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           </div>
         </div>
 
-        <div id="logbookRecordsList" style="margin-top:12px;"></div>
+        <div class="seg-3" id="recordRoleFilter" style="grid-template-columns:repeat(4,1fr);margin-top:12px;margin-bottom:8px;">
+          <button type="button" class="seg-btn active" data-rfilter="ALL">All</button>
+          <button type="button" class="seg-btn" data-rfilter="STUDENT">Students</button>
+          <button type="button" class="seg-btn" data-rfilter="INSTRUCTOR">Staff</button>
+          <button type="button" class="seg-btn" data-rfilter="VISITOR">Visitors</button>
+        </div>
+
+        <div id="logbookRecordsList" style="margin-top:10px;"></div>
       </div>
 
     </div>
@@ -1574,7 +1517,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (bootDismissed) return;
     bootDismissed = true;
     if (bootEl) bootEl.classList.add("hidden");
-    document.body.classList.add("ready");
   }
 
   if (bootEl) {
@@ -1584,7 +1526,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       }
     });
   }
-  setTimeout(finishBootSplash, 920);
+  setTimeout(finishBootSplash, 900);
 
   function formatFormalName(raw) {
     var s = String(raw || "").trim().replace(/\s+/g, " ");
@@ -1619,7 +1561,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     return formatted.join(" ");
   }
 
-  var QRGen = (function () {
+  /* =========================================================
+     PURE-JS QR GENERATOR + PURE-JS OFFLINE QR DECODER
+     ========================================================= */
+  var QRCodec = (function () {
     var GF_EXP = new Array(512);
     var GF_LOG = new Array(256);
     (function initGF() {
@@ -1854,6 +1799,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     }
 
     function renderToCanvas(canvas, text) {
+      if (!canvas || !canvas.getContext) return;
       var grid = buildMatrix(text);
       var size = grid.length;
       var quiet = 16;
@@ -1877,7 +1823,146 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       }
     }
 
-    return { renderToCanvas: renderToCanvas };
+    // Pure-JS QR reader from RGBA imageData (scans candidate grid sizes 21..49 in 4-module steps)
+    function decodeFromImageData(imageData) {
+      var w = imageData.width;
+      var h = imageData.height;
+      var d = imageData.data;
+
+      // Compute adaptive threshold using average luma
+      var sum = 0;
+      var count = 0;
+      for (var y = 0; y < h; y += 2) {
+        for (var x = 0; x < w; x += 2) {
+          var idx = (y * w + x) * 4;
+          var lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+          sum += lum;
+          count++;
+        }
+      }
+      var thresh = count > 0 ? (sum / count) * 0.78 : 128;
+
+      function isDarkPx(px, py) {
+        var x = Math.max(0, Math.min(w - 1, Math.round(px)));
+        var y = Math.max(0, Math.min(h - 1, Math.round(py)));
+        var i = (y * w + x) * 4;
+        var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        return lum < thresh ? 1 : 0;
+      }
+
+      // Find dark bounding box across central region
+      var minX = w, maxX = 0, minY = h, maxY = 0, darkCells = 0;
+      var x0 = Math.floor(w * 0.08), x1 = Math.ceil(w * 0.92);
+      var y0 = Math.floor(h * 0.08), y1 = Math.ceil(h * 0.92);
+      for (var yy = y0; yy < y1; yy += 2) {
+        for (var xx = x0; xx < x1; xx += 2) {
+          if (isDarkPx(xx, yy)) {
+            if (xx < minX) minX = xx;
+            if (xx > maxX) maxX = xx;
+            if (yy < minY) minY = yy;
+            if (yy > maxY) maxY = yy;
+            darkCells++;
+          }
+        }
+      }
+      if (darkCells < 30 || maxX <= minX || maxY <= minY) return null;
+
+      var boxSize = Math.max(maxX - minX, maxY - minY);
+      var cx = (minX + maxX) / 2;
+      var cy = (minY + maxY) / 2;
+
+      for (var s = 0; s < SPECS.length; s++) {
+        var size = SPECS[s][1];
+        var totalData = SPECS[s][2];
+        var modPx = boxSize / size;
+        if (modPx < 2) continue;
+
+        var startX = cx - (size * modPx) / 2;
+        var startY = cy - (size * modPx) / 2;
+
+        // Verify top-left finder center is dark
+        if (!isDarkPx(startX + 3.5 * modPx, startY + 3.5 * modPx)) continue;
+
+        var isFunc = Array.from({ length: size }, function () { return new Array(size).fill(false); });
+        function markFinder(r0, c0) {
+          for (var dr = -1; dr <= 7; dr++) {
+            for (var dc = -1; dc <= 7; dc++) {
+              var rr = r0 + dr, cc = c0 + dc;
+              if (rr >= 0 && rr < size && cc >= 0 && cc < size) isFunc[rr][cc] = true;
+            }
+          }
+        }
+        markFinder(0, 0);
+        markFinder(0, size - 7);
+        markFinder(size - 7, 0);
+        for (var t = 8; t < size - 8; t++) {
+          isFunc[6][t] = true;
+          isFunc[t][6] = true;
+        }
+        isFunc[size - 8][8] = true;
+        for (var f = 0; f < 9; f++) {
+          isFunc[8][f] = true;
+          isFunc[f][8] = true;
+        }
+        for (var f2 = 0; f2 < 8; f2++) {
+          isFunc[8][size - 1 - f2] = true;
+          isFunc[size - 1 - f2][8] = true;
+        }
+
+        // Try mask 0 ((r + c) % 2 === 0) as used by encoder
+        var rawBits = [];
+        var dirUp = true;
+        for (var col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (var step = 0; step < size; step++) {
+            var row = dirUp ? (size - 1 - step) : step;
+            for (var dx = 0; dx < 2; dx++) {
+              var cc = col - dx;
+              if (!isFunc[row][cc]) {
+                var px = startX + (cc + 0.5) * modPx;
+                var py = startY + (row + 0.5) * modPx;
+                var bit = isDarkPx(px, py);
+                if ((row + cc) % 2 === 0) bit ^= 1;
+                rawBits.push(bit);
+              }
+            }
+          }
+          dirUp = !dirUp;
+        }
+
+        if (rawBits.length < (totalData + 2) * 8) continue;
+
+        function readBits(offsetBits, len) {
+          var v = 0;
+          for (var k = 0; k < len; k++) v = (v << 1) | (rawBits[offsetBits + k] || 0);
+          return v;
+        }
+
+        var mode = readBits(0, 4);
+        if (mode !== 4) continue; // Byte mode = 4
+        var charCount = readBits(4, 8);
+        if (charCount <= 0 || charCount > totalData - 2) continue;
+
+        var outBytes = [];
+        for (var bIdx = 0; bIdx < charCount; bIdx++) {
+          outBytes.push(readBits(12 + bIdx * 8, 8));
+        }
+
+        try {
+          var decoded = decodeURIComponent(escape(String.fromCharCode.apply(null, outBytes)));
+          if (decoded && (decoded.indexOf("LOGME") !== -1 || decoded.indexOf("EVT-") !== -1 || decoded.length >= 2)) {
+            return decoded;
+          }
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    return {
+      renderToCanvas: renderToCanvas,
+      decodeFromImageData: decodeFromImageData
+    };
   })();
 
   function parseCsvText(text) {
@@ -2151,7 +2236,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     RECORDS: "logme_terminal_records_v1",
     POLICY: "logme_terminal_policy_v1",
     MASK: "logme_terminal_mask_v1",
-    PC_SITE: "logme_pc_site_v1"
+    PC_SITE: "logme_pc_site_v1",
+    LAST_MODE: "logme_last_mode_v1"
   };
 
   function loadJSON(key, fallback) {
@@ -2186,6 +2272,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     strictBlock: loadJSON(KEYS.POLICY, true),
     maskIds: loadJSON(KEYS.MASK, true),
     pcSite: loadJSON(KEYS.PC_SITE, false),
+    lastMode: loadJSON(KEYS.LAST_MODE, null),
     lastQrWindow: -1,
     lastEventQrWindow: -1,
     latestEventPayload: "",
@@ -2193,9 +2280,17 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   };
 
   var pcSiteBtn = document.getElementById("btnPcSiteToggle");
+  var terminalWorkspace = document.getElementById("terminalWorkspace");
+
+  function syncTerminalLayoutMode() {
+    if (!terminalWorkspace || terminalWorkspace.style.display === "none") return;
+    terminalWorkspace.classList.toggle("active-grid", !!state.pcSite);
+  }
+
   function applyPcSiteMode() {
     document.body.classList.toggle("pc-site", !!state.pcSite);
     pcSiteBtn.textContent = state.pcSite ? "PC Site: On" : "PC Site: Off";
+    syncTerminalLayoutMode();
   }
   pcSiteBtn.addEventListener("click", function () {
     state.pcSite = !state.pcSite;
@@ -2274,7 +2369,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   var screenVerify = document.getElementById("screenVerify");
   var modeBadgeBtn = document.getElementById("modeBadgeBtn");
 
-  function showScreen(name) {
+  function showScreen(name, persistMode) {
     screenHome.classList.remove("active");
     screenEntry.classList.remove("active");
     screenVerify.classList.remove("active");
@@ -2285,11 +2380,19 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       stopScanner("desk");
       renderMyPass();
       renderEventHistory();
+      if (persistMode) {
+        state.lastMode = "entry";
+        saveJSON(KEYS.LAST_MODE, "entry");
+      }
     } else if (name === "verify") {
       screenVerify.classList.add("active");
       modeBadgeBtn.textContent = "Verify & Log";
       stopScanner("event");
       renderTerminalState();
+      if (persistMode) {
+        state.lastMode = "verify";
+        saveJSON(KEYS.LAST_MODE, "verify");
+      }
     } else {
       screenHome.classList.add("active");
       modeBadgeBtn.textContent = "Select Role";
@@ -2298,10 +2401,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     }
   }
 
-  document.getElementById("btnHomeLogo").addEventListener("click", function () { showScreen("home"); });
-  modeBadgeBtn.addEventListener("click", function () { showScreen("home"); });
-  document.getElementById("goEntryBtn").addEventListener("click", function () { showScreen("entry"); });
-  document.getElementById("goVerifyBtn").addEventListener("click", function () { showScreen("verify"); });
+  document.getElementById("btnHomeLogo").addEventListener("click", function () { showScreen("home", false); });
+  modeBadgeBtn.addEventListener("click", function () { showScreen("home", false); });
+  document.getElementById("goEntryBtn").addEventListener("click", function () { showScreen("entry", true); });
+  document.getElementById("goVerifyBtn").addEventListener("click", function () { showScreen("verify", true); });
 
   function updateNetPill() {
     var pill = document.getElementById("netPill");
@@ -2401,7 +2504,9 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       name: name,
       id: state.selectedRole === "VISITOR" ? "VISITOR" : idVal
     };
+    state.lastMode = "entry";
     saveJSON(KEYS.PROFILE, state.profile);
+    saveJSON(KEYS.LAST_MODE, "entry");
     state.lastQrWindow = -1;
     renderMyPass();
   });
@@ -2457,11 +2562,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   function syncEventQrVisuals(payload, title) {
     state.latestEventPayload = payload;
-    QRGen.renderToCanvas(eventQrCanvas, payload);
+    QRCodec.renderToCanvas(eventQrCanvas, payload);
     if (fullscreenQrModal && fullscreenQrModal.classList.contains("open")) {
       document.getElementById("fsEventTitle").textContent = title;
       document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
-      QRGen.renderToCanvas(fullscreenQrCanvas, payload);
+      QRCodec.renderToCanvas(fullscreenQrCanvas, payload);
     }
   }
 
@@ -2487,7 +2592,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         var csum = makeChecksum(base);
         var payload = "LOGME|v1|" + base + "|" + csum;
         dispTotpCode.textContent = makeTotpCode(base);
-        QRGen.renderToCanvas(qrCanvas, payload);
+        QRCodec.renderToCanvas(qrCanvas, payload);
         if (qrFrameBox) {
           qrFrameBox.classList.add("pulse-refresh");
           setTimeout(function () { qrFrameBox.classList.remove("pulse-refresh"); }, 180);
@@ -2512,6 +2617,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   var activeStreams = { event: null, desk: null };
   var activeTimers = { event: null, desk: null };
+  var scratchCanvas = document.createElement("canvas");
+  var scratchCtx = scratchCanvas.getContext("2d");
 
   function stopScanner(kind) {
     if (activeTimers[kind]) {
@@ -2528,8 +2635,32 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var btn = document.getElementById(kind === "event" ? "btnToggleEventCam" : "btnToggleDeskCam");
     if (vid) vid.style.display = "none";
     if (ret) ret.style.display = "none";
-    if (ph) ph.style.display = "block";
+    if (ph) {
+      ph.style.display = "block";
+      ph.style.position = "static";
+      ph.style.background = "none";
+      ph.style.padding = "20px";
+    }
     if (btn) btn.textContent = kind === "event" ? "Start Camera" : "Start Scanner";
+  }
+
+  async function decodeVideoFrame(vid, nativeDetector) {
+    if (nativeDetector) {
+      try {
+        var codes = await nativeDetector.detect(vid);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          return codes[0].rawValue.trim();
+        }
+      } catch (e) {}
+    }
+    if (!scratchCtx || vid.videoWidth === 0 || vid.videoHeight === 0) return null;
+    var sampleW = Math.min(480, vid.videoWidth);
+    var sampleH = Math.max(1, Math.round((vid.videoHeight / vid.videoWidth) * sampleW));
+    scratchCanvas.width = sampleW;
+    scratchCanvas.height = sampleH;
+    scratchCtx.drawImage(vid, 0, 0, sampleW, sampleH);
+    var imgData = scratchCtx.getImageData(0, 0, sampleW, sampleH);
+    return QRCodec.decodeFromImageData(imgData);
   }
 
   async function startScanner(kind, onDecode) {
@@ -2560,26 +2691,17 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       ph.style.display = "none";
       btn.textContent = "Stop Camera";
 
-      if ("BarcodeDetector" in window) {
-        var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        activeTimers[kind] = setInterval(async function () {
-          if (vid.readyState < 2) return;
-          try {
-            var codes = await detector.detect(vid);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              onDecode(codes[0].rawValue.trim());
-            }
-          } catch (e) {}
-        }, 320);
-      } else {
-        ph.style.display = "block";
-        ph.style.position = "absolute";
-        ph.style.bottom = "8px";
-        ph.style.background = "rgba(4,6,11,0.82)";
-        ph.style.padding = "6px 10px";
-        ph.style.borderRadius = "10px";
-        ph.textContent = "Point camera at a LogMe QR code.";
-      }
+      var nativeDetector = ("BarcodeDetector" in window)
+        ? new window.BarcodeDetector({ formats: ["qr_code"] })
+        : null;
+
+      activeTimers[kind] = setInterval(async function () {
+        if (vid.readyState < 2) return;
+        var decoded = await decodeVideoFrame(vid, nativeDetector);
+        if (decoded) {
+          onDecode(decoded);
+        }
+      }, 340);
     } catch (err) {
       ph.textContent = "Camera permission is blocked or unavailable on this device.";
     }
@@ -2620,39 +2742,73 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   function processEventQrPayload(raw) {
     var banner = document.getElementById("eventScanBanner");
-    var parts = String(raw || "").trim().split("|");
-    if (parts[0] !== "LOGME-EVENT" || parts[1] !== "v1") {
-      showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a recognized LogMe Event QR code.");
+    var trimmed = String(raw || "").trim();
+    if (!trimmed) return;
+
+    var parts = trimmed.split("|");
+    if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
+      var mode = parts[2];
+      var title = "";
+      if (mode === "STATIC" && parts.length === 5) {
+        title = parts[3];
+        if (makeChecksum("STATIC|" + title) !== parts[4]) {
+          showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Event QR checksum failed.");
+          return;
+        }
+      } else if (mode === "ROT" && parts.length === 6) {
+        var win = parseInt(parts[3], 10);
+        title = parts[4];
+        if (makeChecksum("ROT|" + win + "|" + title) !== parts[5]) {
+          showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed.");
+          return;
+        }
+        var curWin = Math.floor(Date.now() / 10000);
+        if (Math.abs(curWin - win) > 1) {
+          showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code.");
+          return;
+        }
+      } else {
+        showBanner(banner, "alert-err", "<b>Malformed Event QR:</b> Unrecognized format.");
+        return;
+      }
+      logEventAttendance(title);
       return;
     }
 
-    var mode = parts[2];
-    var title = "";
-    if (mode === "STATIC" && parts.length === 5) {
-      title = parts[3];
-      if (makeChecksum("STATIC|" + title) !== parts[4]) {
-        showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Event QR checksum failed.");
-        return;
-      }
-    } else if (mode === "ROT" && parts.length === 6) {
-      var win = parseInt(parts[3], 10);
-      title = parts[4];
-      if (makeChecksum("ROT|" + win + "|" + title) !== parts[5]) {
-        showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed.");
-        return;
-      }
-      var curWin = Math.floor(Date.now() / 10000);
-      if (Math.abs(curWin - win) > 1) {
-        showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code.");
-        return;
-      }
-    } else {
-      showBanner(banner, "alert-err", "<b>Malformed Event QR:</b> Unrecognized format.");
-      return;
-    }
-
-    logEventAttendance(title);
+    var fallbackTitle = /^EVT-\d+$/i.test(trimmed) ? ("Event (" + trimmed.toUpperCase() + ")") : trimmed;
+    logEventAttendance(fallbackTitle);
   }
+
+  document.getElementById("fileEventQrImage").addEventListener("change", async function (e) {
+    var file = e.target.files && e.target.files[0];
+    var banner = document.getElementById("eventScanBanner");
+    e.target.value = "";
+    if (!file) return;
+
+    try {
+      var bitmap = await createImageBitmap(file);
+      if ("BarcodeDetector" in window) {
+        var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        var codes = await detector.detect(bitmap);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          processEventQrPayload(codes[0].rawValue.trim());
+          return;
+        }
+      }
+      scratchCanvas.width = bitmap.width;
+      scratchCanvas.height = bitmap.height;
+      scratchCtx.drawImage(bitmap, 0, 0);
+      var imgData = scratchCtx.getImageData(0, 0, bitmap.width, bitmap.height);
+      var decoded = QRCodec.decodeFromImageData(imgData);
+      if (decoded) {
+        processEventQrPayload(decoded);
+      } else {
+        showBanner(banner, "alert-err", "<b>No QR Found:</b> Could not detect a QR code in the selected image.");
+      }
+    } catch (err) {
+      showBanner(banner, "alert-err", "<b>Image Error:</b> Could not read the QR image.");
+    }
+  });
 
   document.getElementById("btnToggleEventCam").addEventListener("click", function () {
     startScanner("event", processEventQrPayload);
@@ -2752,24 +2908,27 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       code: entered,
       activatedAt: getDateStamp(new Date()) + " " + getTimeStamp(new Date())
     };
+    state.lastMode = "verify";
     saveJSON(KEYS.TERMINAL, state.terminal);
+    saveJSON(KEYS.LAST_MODE, "verify");
     renderTerminalState();
   });
 
   function renderTerminalState() {
     var authCard = document.getElementById("terminalAuthCard");
-    var workspace = document.getElementById("terminalWorkspace");
     var statusText = document.getElementById("settingsTermStatus");
 
     if (!state.terminal) {
       authCard.style.display = "block";
-      workspace.style.display = "none";
+      terminalWorkspace.style.display = "none";
+      terminalWorkspace.classList.remove("active-grid");
       statusText.textContent = "Not Authorized";
       return;
     }
 
     authCard.style.display = "none";
-    workspace.style.display = state.pcSite ? "grid" : "block";
+    terminalWorkspace.style.display = "block";
+    syncTerminalLayoutMode();
     statusText.textContent = "Authorized (" + state.terminal.name + ")";
     document.getElementById("terminalHeaderLabel").textContent = state.terminal.name + " — Scanner";
 
@@ -2905,7 +3064,19 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   function processPassPayload(raw) {
     var banner = document.getElementById("deskScanBanner");
-    var parts = String(raw || "").trim().split("|");
+    var trimmed = String(raw || "").trim();
+    var parts = trimmed.split("|");
+
+    if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
+      var evtTitle = parts[2] === "STATIC" ? parts[3] : (parts[2] === "ROT" ? parts[4] : "Event");
+      showBanner(
+        banner,
+        "alert-warn",
+        "<b>Event QR Detected:</b> This is an Event QR for <b>" + escapeHtml(evtTitle || "Event") + "</b>. Attendees scan Event QR codes under <b>Log Entry &gt; Scan Event QR</b>, while this scanner checks in personal <b>My QR Pass</b> codes."
+      );
+      return;
+    }
+
     if (parts.length !== 7 || parts[0] !== "LOGME" || parts[1] !== "v1") {
       showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a valid LogMe rotating pass.");
       return;
@@ -2925,8 +3096,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
     var name = formatFormalName(rawName);
     var curWin = Math.floor(Date.now() / 10000);
-    if (Math.abs(curWin - win) > 1) {
-      showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is older than 10 seconds. Ask the user to show their live screen.");
+    if (Math.abs(curWin - win) > 2) {
+      showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.");
       return;
     }
 
@@ -3041,7 +3212,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     document.getElementById("fsEventTitle").textContent = title;
     document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
     if (state.latestEventPayload) {
-      QRGen.renderToCanvas(fullscreenQrCanvas, state.latestEventPayload);
+      QRCodec.renderToCanvas(fullscreenQrCanvas, state.latestEventPayload);
     }
     fullscreenQrModal.classList.add("open");
   });
@@ -3054,18 +3225,34 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (e.target === fullscreenQrModal) fullscreenQrModal.classList.remove("open");
   });
 
+  var currentRecordFilter = "ALL";
+  document.querySelectorAll("#recordRoleFilter .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentRecordFilter = btn.getAttribute("data-rfilter") || "ALL";
+      document.querySelectorAll("#recordRoleFilter .seg-btn").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      renderLogbookRecords();
+    });
+  });
+
   function renderLogbookRecords() {
     var container = document.getElementById("logbookRecordsList");
     var summary = document.getElementById("recordsSummaryText");
-    summary.textContent = state.records.length + " entr" + (state.records.length === 1 ? "y" : "ies") + " recorded on this terminal.";
+    var filtered = currentRecordFilter === "ALL"
+      ? state.records
+      : state.records.filter(function (r) { return r.role === currentRecordFilter; });
 
-    if (!state.records.length) {
-      container.innerHTML = '<div class="empty-note">No entries logged yet. Scan a pass above to record check-ins.</div>';
+    summary.textContent = filtered.length + " attendee" + (filtered.length === 1 ? "" : "s") +
+      (currentRecordFilter === "ALL" ? " recorded on this terminal." : " (" + currentRecordFilter.toLowerCase() + ").");
+
+    if (!filtered.length) {
+      container.innerHTML = '<div class="empty-note">No matching check-ins recorded yet. Scan a pass above to record attendance.</div>';
       return;
     }
 
     var groups = {};
-    state.records.forEach(function (r) {
+    filtered.forEach(function (r) {
       if (!groups[r.date]) groups[r.date] = [];
       groups[r.date].push(r);
     });
@@ -3147,7 +3334,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   document.getElementById("btnSwitchModeModal").addEventListener("click", function () {
     settingsModal.classList.remove("open");
-    showScreen("home");
+    showScreen("home", false);
   });
 
   document.getElementById("btnResetTerminalAuth").addEventListener("click", function () {
@@ -3171,6 +3358,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     renderLogbookRecords();
     settingsModal.classList.remove("open");
   });
+
+  if (state.lastMode === "verify" && state.terminal) {
+    showScreen("verify", false);
+  } else if (state.lastMode === "entry" && state.profile) {
+    showScreen("entry", false);
+  }
 })();
 </script>
 </body>
