@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background-color:#04060b;">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#04060b" />
   <title>LogMe — Digital Logbook</title>
   <style>
     /* ==========================================================================
@@ -38,7 +39,7 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background-color: var(--bg-obsidian);
+      background-color: #04060b;
       background-image: radial-gradient(circle at 50% 0%, #0f2147 0%, #070d1d 48%, #04060b 100%);
       background-attachment: fixed;
       color: var(--text-primary);
@@ -67,7 +68,172 @@
       display: none !important;
     }
 
-    /* Elevated Glassmorphic Surface */
+    /* ==========================================================================
+       2. NATIVE BOOT LOADING SCREEN (#boot-loader)
+       ========================================================================== */
+    #boot-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #04060b;
+      background-image: radial-gradient(circle at 50% 35%, #0f2147 0%, #070d1f 52%, #04060b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 44px 24px 34px;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1), transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+      user-select: none;
+    }
+
+    #boot-loader.boot-exit {
+      opacity: 0;
+      transform: scale(1.02);
+      pointer-events: none;
+    }
+
+    .boot-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+    }
+
+    .boot-emblem-stage {
+      position: relative;
+      width: 188px;
+      height: 188px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    @keyframes bootRadarPulse {
+      0%, 100% {
+        transform: scale(0.96);
+        opacity: 0.32;
+      }
+      50% {
+        transform: scale(1.04);
+        opacity: 0.9;
+      }
+    }
+
+    .boot-ring-outer {
+      position: absolute;
+      width: 188px;
+      height: 188px;
+      border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.2);
+      animation: bootRadarPulse 2.4s infinite ease-in-out 0.45s;
+      pointer-events: none;
+    }
+
+    .boot-ring-inner {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      animation: bootRadarPulse 2.4s infinite ease-in-out;
+      pointer-events: none;
+    }
+
+    .boot-squircle-92 {
+      position: relative;
+      width: 92px;
+      height: 92px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%);
+      box-shadow: 0 18px 44px rgba(59, 130, 246, 0.48), 0 0 28px rgba(79, 70, 229, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .boot-title {
+      margin: 0;
+      font-size: 2.65rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .boot-subtitle {
+      margin-top: 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--ice-blue);
+    }
+
+    .boot-progress-track {
+      position: relative;
+      width: 220px;
+      height: 4px;
+      margin-top: 34px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.16);
+      overflow: hidden;
+    }
+
+    @keyframes bootShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+
+    .boot-progress-fill {
+      position: relative;
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+      transition: width 260ms cubic-bezier(0.25, 1, 0.5, 1);
+      overflow: hidden;
+    }
+
+    .boot-progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+      animation: bootShimmer 1.1s infinite linear;
+    }
+
+    .boot-status-text {
+      margin-top: 14px;
+      min-height: 18px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+      transition: opacity 0.16s ease;
+    }
+
+    .boot-footer-badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(96, 165, 250, 0.2);
+      font-size: 0.64rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ice-light);
+    }
+
+    /* ==========================================================================
+       3. SHARED ELEVATED GLASS SURFACES, BUTTONS & FORM CONTROLS
+       ========================================================================== */
     .glass-card {
       background: var(--surface-glass);
       backdrop-filter: blur(16px);
@@ -77,7 +243,6 @@
       box-shadow: 0 18px 44px rgba(2, 6, 23, 0.56);
     }
 
-    /* Primary Cobalt-to-Indigo Gradient Action Button */
     .btn-primary {
       display: inline-flex;
       align-items: center;
@@ -100,7 +265,6 @@
       transform: scale(0.985);
     }
 
-    /* Secondary Ice-Blue Outline Button */
     .btn-secondary {
       display: inline-flex;
       align-items: center;
@@ -120,7 +284,6 @@
       border-color: rgba(96, 165, 250, 0.55);
     }
 
-    /* Form Controls & Custom Glassmorphic Select */
     .field-group {
       margin-bottom: 14px;
     }
@@ -153,7 +316,6 @@
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
 
-    /* Styled <select> Dropdown for Date Filter */
     .field-select-pill {
       padding: 7px 34px 7px 13px;
       border-radius: 999px;
@@ -183,7 +345,6 @@
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
     }
 
-    /* Inline Feedback Alerts */
     .alert-box {
       padding: 12px 14px;
       border-radius: var(--radius-md);
@@ -208,7 +369,7 @@
     }
 
     /* ==========================================================================
-       2. SCREEN 1 — ONBOARDING SPLASH
+       4. SCREEN 1 — ROLE ONBOARDING SPLASH
        ========================================================================== */
     .onboarding-wrap {
       min-height: 100vh;
@@ -381,7 +542,7 @@
     }
 
     /* ==========================================================================
-       3. STICKY HEADER & SETTINGS MODAL
+       5. STICKY HEADER & SETTINGS MODAL
        ========================================================================== */
     .sticky-header {
       position: sticky;
@@ -492,7 +653,7 @@
     }
 
     /* ==========================================================================
-       4. MODE A: "LOG ENTRY" (3-ROLE FORM & LIVE ROTATING QR PASS)
+       6. MODE A: "LOG ENTRY" (3-ROLE FORM & LIVE ROTATING QR PASS)
        ========================================================================== */
     .logger-container {
       max-width: 460px;
@@ -538,7 +699,6 @@
       white-space: nowrap;
     }
 
-    /* 3 Role Selector Pills */
     .role-tabs-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -572,7 +732,6 @@
       color: var(--text-primary);
     }
 
-    /* 2-Column Settings Grid */
     .settings-mode-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -609,7 +768,6 @@
       color: var(--ice-light);
     }
 
-    /* Live Rotating QR Pass Card */
     .pass-card {
       overflow: hidden;
     }
@@ -712,7 +870,6 @@
       image-rendering: crisp-edges;
     }
 
-    /* Rotating Code & Countdown Ring Box */
     .token-sync-box {
       margin-top: 20px;
       padding: 13px 15px;
@@ -782,7 +939,7 @@
     }
 
     /* ==========================================================================
-       5. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
+       7. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER, WALK-IN & RECORDS)
        ========================================================================== */
     .scanner-container {
       max-width: 940px;
@@ -842,7 +999,6 @@
       gap: 8px;
     }
 
-    /* Workspace Top Sub-Nav */
     .workspace-bar {
       display: flex;
       flex-wrap: wrap;
@@ -1004,7 +1160,6 @@
       color: var(--text-secondary);
     }
 
-    /* 3-Role Pills for Manual Walk-In Drawer */
     .walkin-role-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1033,7 +1188,7 @@
     }
 
     /* ==========================================================================
-       6. LOGBOOK RECORDS (KPIS, TOOLBAR & DAY-SEPARATED CARDS)
+       8. LOGBOOK RECORDS (KPIS, TOOLBAR & DAY-SEPARATED CARDS)
        ========================================================================== */
     .kpi-grid {
       display: grid;
@@ -1141,7 +1296,6 @@
       border-color: var(--cobalt);
     }
 
-    /* Day Cards */
     .day-stack {
       display: flex;
       flex-direction: column;
@@ -1278,7 +1432,7 @@
     }
 
     /* ==========================================================================
-       7. SETTINGS MODAL & NON-BLOCKING TOAST
+       9. SETTINGS MODAL & NON-BLOCKING TOAST
        ========================================================================== */
     .modal-backdrop {
       position: fixed;
@@ -1411,12 +1565,43 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#04060b" />
 </head>
-<body>
+<body style="background-color:#04060b;">
+
+  <!-- ==========================================================================
+       NATIVE BOOT LOADING SCREEN (AUTO-RUNS FOR ~1.35s ON FILE OPEN)
+       ========================================================================== -->
+  <div id="boot-loader" role="status" aria-live="polite" aria-label="Loading LogMe Digital Logbook">
+    <div class="boot-center">
+      <div class="boot-emblem-stage">
+        <div class="boot-ring-outer"></div>
+        <div class="boot-ring-inner"></div>
+        <div class="boot-squircle-92">
+          <svg width="48" height="48" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 18V13C12 11.8954 12.8954 11 14 11H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M33 11H38C39.1046 11 40 11.8954 40 13V18" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M12 34V39C12 40.1046 12.8954 41 14 41H19" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M19 18V31H24" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M27.5 31.5L32 36L41.5 25" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="boot-title">LogMe</div>
+      <div class="boot-subtitle">DIGITAL LOGBOOK</div>
+
+      <div class="boot-progress-track">
+        <div id="bootProgressFill" class="boot-progress-fill"></div>
+      </div>
+      <div id="bootStatusText" class="boot-status-text">Initializing offline QR engine...</div>
+    </div>
+
+    <div class="boot-footer-badge">OFFLINE-FIRST ARCHITECTURE</div>
+  </div>
 
   <!-- ==========================================================================
        SCREEN 1: ROLE ONBOARDING SPLASH
        ========================================================================== -->
-  <section id="screenOnboarding" class="onboarding-wrap">
+  <section id="screenOnboarding" class="onboarding-wrap hidden">
     <div class="onboarding-center">
       <!-- 88x88px Rounded Squircle Emblem + 132px & 176px Breathing Rings -->
       <div class="emblem-stage">
@@ -2050,7 +2235,6 @@
         return rem;
       }
 
-      // Single-block Error Correction Level L specifications (Versions 1–6)
       const QR_VERSIONS = {
         1: { size: 21, dataBytes: 19,  ecBytes: 7,  align: [] },
         2: { size: 25, dataBytes: 34,  ecBytes: 10, align: [18] },
@@ -2060,16 +2244,15 @@
         6: { size: 41, dataBytes: 136, ecBytes: 36, align: [34] }
       };
 
-      // Precomputed 15-bit BCH format info strings for Level L (01) + Masks 0–7
       const FORMAT_BITS_L = [
-        [1,1,1,0,1,1,1,1,1,0,0,0,1,0,0], // Mask 0
-        [1,1,1,0,0,1,0,1,1,1,1,0,0,1,1], // Mask 1
-        [1,1,1,1,1,0,1,1,0,1,0,1,0,1,0], // Mask 2
-        [1,1,1,1,0,0,0,1,0,0,1,1,1,0,1], // Mask 3
-        [1,1,0,0,1,1,0,0,0,1,0,1,1,1,1], // Mask 4
-        [1,1,0,0,0,1,1,0,0,0,1,1,0,0,0], // Mask 5
-        [1,1,0,1,1,0,0,0,1,0,0,0,0,0,1], // Mask 6
-        [1,1,0,1,0,0,1,0,1,1,1,0,1,1,0]  // Mask 7
+        [1,1,1,0,1,1,1,1,1,0,0,0,1,0,0],
+        [1,1,1,0,0,1,0,1,1,1,1,0,0,1,1],
+        [1,1,1,1,1,0,1,1,0,1,0,1,0,1,0],
+        [1,1,1,1,0,0,0,1,0,0,1,1,1,0,1],
+        [1,1,0,0,1,1,0,0,0,1,0,1,1,1,1],
+        [1,1,0,0,0,1,1,0,0,0,1,1,0,0,0],
+        [1,1,0,1,1,0,0,0,1,0,0,0,0,0,1],
+        [1,1,0,1,0,0,1,0,1,1,1,0,1,1,0]
       ];
 
       function maskCondition(maskId, r, c) {
@@ -2353,7 +2536,40 @@
     let toastTimer = null;
 
     /* ==========================================================================
-       3. GENERAL UTILITIES
+       3. NATIVE BOOT LOADING SEQUENCE (~1.35 SECONDS ON FILE OPEN)
+       ========================================================================== */
+    function runNativeBootSequence() {
+      const loader = document.getElementById("boot-loader");
+      const fill = document.getElementById("bootProgressFill");
+      const status = document.getElementById("bootStatusText");
+
+      if (!loader || !fill || !status) return;
+
+      const steps = [
+        { at: 40,   pct: "28%",  text: "Initializing offline QR engine..." },
+        { at: 420,  pct: "62%",  text: "Checking local vault..." },
+        { at: 840,  pct: "88%",  text: "Syncing 10-second epoch clock..." },
+        { at: 1140, pct: "100%", text: "Ready" }
+      ];
+
+      steps.forEach(step => {
+        setTimeout(() => {
+          fill.style.width = step.pct;
+          status.textContent = step.text;
+        }, step.at);
+      });
+
+      // Smoothly fade & scale out at ~1.35 seconds
+      setTimeout(() => {
+        loader.classList.add("boot-exit");
+        setTimeout(() => {
+          loader.remove();
+        }, 480);
+      }, 1350);
+    }
+
+    /* ==========================================================================
+       4. GENERAL UTILITIES
        ========================================================================== */
     function showToast(message) {
       const el = document.getElementById("toastBanner");
@@ -2396,7 +2612,6 @@
       return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     }
 
-    // Masks Member IDs like "2022****89" while keeping "VISITOR" clearly readable
     function maskMemberId(idStr) {
       if (!idStr || idStr === "-") return "VISITOR";
       const s = String(idStr);
@@ -2420,7 +2635,7 @@
     }
 
     /* ==========================================================================
-       4. 10-SECOND ROTATING DETERMINISTIC HASH & 60FPS SVG RING ANIMATION
+       5. 10-SECOND ROTATING DETERMINISTIC HASH & 60FPS SVG RING ANIMATION
        ========================================================================== */
     function getEpochWindow(offset = 0) {
       return Math.floor(Date.now() / 10000) + offset;
@@ -2525,7 +2740,7 @@
     }
 
     /* ==========================================================================
-       5. MODE SWITCHING & SETTINGS MODAL
+       6. MODE SWITCHING & SETTINGS MODAL
        ========================================================================== */
     function selectAppMode(mode) {
       currentMode = mode;
@@ -2645,7 +2860,7 @@
     }
 
     /* ==========================================================================
-       6. MODE A: "LOG ENTRY" (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       7. MODE A: "LOG ENTRY" (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
        ========================================================================== */
     const ENTRY_ROLE_CONFIGS = {
       "Student": {
@@ -2687,7 +2902,6 @@
       const groupId = document.getElementById("groupMemberId");
 
       if (cfg.isVisitor) {
-        // Visitor: ONLY Full Name (required)
         groupId.classList.add("hidden");
       } else {
         groupId.classList.remove("hidden");
@@ -2731,7 +2945,6 @@
       showToast("Live QR pass generated.");
     }
 
-    // Encodes compact payload: LOGME|v1|<10s_epoch_window>|<role>|<name>|<id_or_VISITOR>|<deterministic_hash>
     function buildQrPayloadString(profile) {
       const win = getEpochWindow(0);
       const idToken = profile.role === "Visitor" ? "VISITOR" : sanitizePipe(profile.memberId);
@@ -2813,7 +3026,7 @@
     }
 
     /* ==========================================================================
-       7. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER & MANUAL WALK-IN)
+       8. MODE B: "VERIFY & LOG" (TERMINAL GATE, SCANNER & MANUAL WALK-IN)
        ========================================================================== */
     function initVerifyLogView() {
       const gateCard = document.getElementById("terminalGateCard");
@@ -2936,7 +3149,7 @@
     }
 
     /* ==========================================================================
-       8. MANUAL WALK-IN ENTRY (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
+       9. MANUAL WALK-IN ENTRY (3 ROLES: FULL NAME & STUDENT / STAFF ID ONLY)
        ========================================================================== */
     function toggleWalkInDrawer() {
       const panel = document.getElementById("walkInDrawerPanel");
@@ -2960,7 +3173,6 @@
       const idInput = document.getElementById("walkInMemberId");
 
       if (activeWalkInRole === "Visitor") {
-        // Visitor: ONLY Full Name
         idGroup.classList.add("hidden");
       } else {
         idGroup.classList.remove("hidden");
@@ -3024,7 +3236,7 @@
     }
 
     /* ==========================================================================
-       9. REAR CAMERA SCANNER & QR PASS VERIFICATION
+       10. REAR CAMERA SCANNER & QR PASS VERIFICATION
        ========================================================================== */
     async function startRearCamera() {
       const video = document.getElementById("scannerVideoEl");
@@ -3144,7 +3356,6 @@
       textarea.value = "";
     }
 
-    // Validates: LOGME|v1|<10s_epoch_window>|<role>|<name>|<id_or_VISITOR>|<deterministic_hash>
     function processScannedPayload(rawText) {
       if (!terminalCert || !terminalCert.terminalName) {
         showScanAlert("error", "UNREGISTERED TERMINAL — Authorize this terminal before scanning passes.");
@@ -3176,7 +3387,6 @@
         return;
       }
 
-      // 10-second duplicate-scan guard per person/ID
       const activeWin = getEpochWindow(0);
       const personIdentityKey = idToken !== "VISITOR" ? idToken : `VISITOR:${name.toLowerCase()}`;
       const guardKey = `${personIdentityKey}:${activeWin}`;
@@ -3232,7 +3442,7 @@
     }
 
     /* ==========================================================================
-       10. LOGBOOK RECORDS (KPIS, MASK IDS, DAY-SEPARATED CARDS & UNMASKED CSV)
+       11. LOGBOOK RECORDS (KPIS, MASK IDS, DAY-SEPARATED CARDS & UNMASKED CSV)
        ========================================================================== */
     function toggleMaskIds() {
       maskIdsActive = !maskIdsActive;
@@ -3430,10 +3640,11 @@
     }
 
     /* ==========================================================================
-       11. INITIALIZATION
+       12. INITIALIZATION
        ========================================================================== */
     renderAppShell();
     requestAnimationFrame(tickClockAndRings);
+    runNativeBootSequence();
   </script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 </body>
