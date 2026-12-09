@@ -505,7 +505,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       <button type="button" class="mode-pill" id="modeBadgeBtn" title="Change Mode">Select Role</button>
     </div>
     <div class="top-right">
-      <span class="status-pill" id="netPill"><i></i><span id="netText">Offline Ready</span></span>
+      <span class="status-pill" id="netPill"><i></i><span id="netText">Online</span></span>
       <button type="button" class="icon-btn" id="btnSettings" aria-label="Settings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -595,6 +595,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <div class="pass-head">
           <div class="pass-head-left">
             <span class="role-badge" id="dispRoleBadge">STUDENT</span>
+            <span class="badge badge-sky" id="passConnBadge">Online</span>
             <span class="live-clock" id="dispClock">00:00:00</span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btnEditPass">Edit Details</button>
@@ -699,7 +700,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
           <div>
-            <h3 class="card-title" id="terminalHeaderLabel">Verify &amp; Log Scanner</h3>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <h3 class="card-title" id="terminalHeaderLabel" style="margin:0;">Verify &amp; Log Scanner</h3>
+              <span class="badge badge-sky" id="termConnBadge">Online</span>
+            </div>
             <p class="card-sub" style="margin-bottom:0;">Scans 10-second rotating QR passes and logs exact check-in time.</p>
           </div>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
@@ -1536,8 +1540,15 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   function updateNetPill() {
     var pill = document.getElementById("netPill"), txt = document.getElementById("netText");
-    if (navigator.onLine) { pill.classList.remove("offline"); txt.textContent = "Offline Ready"; }
-    else { pill.classList.add("offline"); txt.textContent = "Offline Mode"; }
+    var isOnline = Boolean(navigator.onLine);
+    if (isOnline) { pill.classList.remove("offline"); txt.textContent = "Online"; }
+    else { pill.classList.add("offline"); txt.textContent = "Offline"; }
+    ["passConnBadge", "termConnBadge"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = isOnline ? "Online" : "Offline";
+      b.className = "badge " + (isOnline ? "badge-sky" : "badge-amber");
+    });
   }
   var termCodeShown = false;
   var btnToggleShowTermCode = document.getElementById("btnToggleShowTermCode");
@@ -2090,6 +2101,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     state.records.unshift(rec);
     syncRecordsByTerminalCode(activeCode);
     pushRecordToCloud(rec, activeCode);
+    pullAndMergeCloudRecords(activeCode);
     renderLogbookRecords();
     return rec;
   }
@@ -2347,6 +2359,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   var settingsCloudStatus = document.getElementById("settingsCloudStatus");
   var defaultCloudUrl = "https://logme-7c219-default-rtdb.asia-southeast1.firebasedatabase.app";
   var cloudDbUrl = loadJSON(KEYS.CLOUD_URL, defaultCloudUrl) || defaultCloudUrl;
+  var pendingCloudQueue = loadJSON("logme_pending_cloud_v1", []);
 
   function sanitizeCloudBaseUrl(raw) {
     var u = String(raw || "").trim().replace(/\/+$/, "");
@@ -2359,6 +2372,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     return encodeURIComponent(String(codeVal || "").trim() || "default");
   }
 
+  function buildCloudRecordId(rec) {
+    return [rec.date || "", rec.time || "", rec.role || "", rec.id || "", (rec.name || "").toLowerCase(), rec.status || ""].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("r_" + Date.now());
+  }
+
   function updateCloudStatusLabel(msg) {
     if (!settingsCloudStatus) return;
     if (msg) {
@@ -2369,25 +2386,67 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (!base) {
       settingsCloudStatus.textContent = "Not Configured (Local Only)";
     } else if (!navigator.onLine) {
-      settingsCloudStatus.textContent = "Queued Offline (Will Sync Online)";
+      settingsCloudStatus.textContent = "Queued Offline (" + pendingCloudQueue.length + " pending)";
     } else {
       settingsCloudStatus.textContent = "Connected (" + base.replace(/^https?:\/\//, "") + ")";
     }
   }
 
+  function flushPendingCloudQueue() {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base || !navigator.onLine || !pendingCloudQueue.length) return;
+    var queueCopy = pendingCloudQueue.slice();
+    pendingCloudQueue = [];
+    saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+    queueCopy.forEach(function (item) {
+      if (!item || !item.rec || !item.codeKey) return;
+      var recId = buildCloudRecordId(item.rec);
+      fetch(base + "/logme_terminals/" + safeTerminalPathKey(item.codeKey) + "/records/" + recId + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({}, item.rec, { terminalCode: item.codeKey }))
+      }).then(function (r) {
+        if (!r.ok) {
+          pendingCloudQueue.push(item);
+          saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+          updateCloudStatusLabel("Cloud HTTP " + r.status + " (Check DB Rules)");
+        } else {
+          updateCloudStatusLabel("Synced");
+        }
+      }).catch(function () {
+        pendingCloudQueue.push(item);
+        saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      });
+    });
+  }
+
   function pushRecordToCloud(rec, termCode) {
     var base = sanitizeCloudBaseUrl(cloudDbUrl);
     var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
-    if (!base || !codeKey || !rec || !navigator.onLine) return;
-    var recId = [rec.date || "", rec.time || "", rec.role || "", rec.id || "", (rec.name || "").toLowerCase(), rec.status || ""].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("r_" + Date.now());
+    if (!base || !codeKey || !rec) return;
+    if (!navigator.onLine) {
+      pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+      saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      updateCloudStatusLabel("Queued Offline (" + pendingCloudQueue.length + " pending)");
+      return;
+    }
+    var recId = buildCloudRecordId(rec);
     fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records/" + recId + ".json", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.assign({}, rec, { terminalCode: codeKey }))
-    }).then(function () {
-      updateCloudStatusLabel("Synced");
+    }).then(function (r) {
+      if (!r.ok) {
+        pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+        saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+        updateCloudStatusLabel("Cloud HTTP " + r.status + " (Check DB Rules)");
+      } else {
+        updateCloudStatusLabel("Synced");
+      }
     }).catch(function () {
-      updateCloudStatusLabel("Sync Error (Saved Locally)");
+      pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+      saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      updateCloudStatusLabel("Queued Offline (Will Retry)");
     });
   }
 
@@ -2402,10 +2461,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       updateCloudStatusLabel("Offline (Local Records Active)");
       return;
     }
+    flushPendingCloudQueue();
     try {
       var res = await fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records.json");
       if (!res.ok) {
-        updateCloudStatusLabel("Cloud HTTP " + res.status);
+        updateCloudStatusLabel("Cloud HTTP " + res.status + " (Check DB Rules)");
         return;
       }
       var data = await res.json();
