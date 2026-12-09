@@ -1391,6 +1391,20 @@ details.collapsible summary::-webkit-details-marker { display: none; }
               <div class="totp-code" id="outEventCode">EVT-0000</div>
             </div>
           </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:left;">
+            <div class="row-between" style="margin-bottom:8px;">
+              <div>
+                <div class="card-title" style="font-size:0.94rem;">Who Scanned Event QR</div>
+                <div class="card-sub" style="margin-bottom:0;" id="eventScannersSummary">0 attendee(s) recorded for this event.</div>
+              </div>
+              <label class="btn btn-secondary btn-sm file-btn-wrap">
+                <span>Import Event CSV</span>
+                <input type="file" id="fileImportEventAttendance" accept=".csv,.txt" />
+              </label>
+            </div>
+            <div id="eventScannersList" style="margin-top:10px;"></div>
+          </div>
         </div>
       </div>
 
@@ -2697,7 +2711,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       } catch (e) {}
     }
     if (!scratchCtx || vid.videoWidth === 0 || vid.videoHeight === 0) return null;
-    var sampleW = Math.min(480, vid.videoWidth);
+    var sampleW = Math.min(360, vid.videoWidth);
     var sampleH = Math.max(1, Math.round((vid.videoHeight / vid.videoWidth) * sampleW));
     scratchCanvas.width = sampleW;
     scratchCanvas.height = sampleH;
@@ -2744,7 +2758,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         if (decoded) {
           onDecode(decoded);
         }
-      }, 340);
+      }, 120);
     } catch (err) {
       ph.textContent = "Camera permission is blocked or unavailable on this device.";
     }
@@ -3144,10 +3158,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     }
 
     var dupKey = win + "|" + role + "|" + idVal + "|" + name;
-    if (state.recentScanCache[dupKey]) {
+    var nowScanMs = Date.now();
+    if (state.recentScanCache[dupKey] && (nowScanMs - state.recentScanCache[dupKey]) < 2500) {
       return;
     }
-    state.recentScanCache[dupKey] = true;
+    state.recentScanCache[dupKey] = nowScanMs;
 
     var check = evaluateMembership(role, idVal);
     if (!check.ok && state.strictBlock) {
@@ -3231,6 +3246,76 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   var btnFullscreenEventQr = document.getElementById("btnFullscreenEventQr");
 
+  function renderEventScannersForCurrentEvent() {
+    var listEl = document.getElementById("eventScannersList");
+    var sumEl = document.getElementById("eventScannersSummary");
+    if (!listEl || !sumEl) return;
+
+    var curTitle = (document.getElementById("outEventTitle").textContent || "").trim().toLowerCase();
+    var matching = state.eventLogs.filter(function (row) {
+      if (!curTitle) return true;
+      var rTitle = String(row.title || "").toLowerCase();
+      return rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1;
+    });
+
+    sumEl.textContent = matching.length + " attendee" + (matching.length === 1 ? "" : "s") + " recorded for this event.";
+
+    if (!matching.length) {
+      listEl.innerHTML = '<div class="empty-note">No scans recorded yet. Attendees who scan this QR or import an event CSV will appear here.</div>';
+      return;
+    }
+
+    var outHtml = "";
+    matching.forEach(function (m) {
+      outHtml += '<div class="log-item">' +
+        '<div class="log-main">' +
+          '<div class="log-name">' + escapeHtml(formatFormalName(m.attendee || "Attendee")) + '</div>' +
+          '<div class="log-meta">ID: ' + escapeHtml(m.id || "N/A") + ' &middot; ' + escapeHtml(m.date || "") + '</div>' +
+        '</div>' +
+        '<div class="log-right">' +
+          '<div class="log-time">' + escapeHtml(m.time || "") + '</div>' +
+          '<span class="badge badge-sky">Scanned</span>' +
+        '</div>' +
+      '</div>';
+    });
+    listEl.innerHTML = outHtml;
+  }
+
+  document.getElementById("fileImportEventAttendance").addEventListener("change", async function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      var txt = await file.text();
+      var rows = parseCsvText(txt);
+      var importedCount = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r || r.length < 3) continue;
+        if (/^date$/i.test(r[0]) && /^time$/i.test(r[1])) continue;
+        var entry = {
+          date: r[0] || getDateStamp(new Date()),
+          time: r[1] || getTimeStamp(new Date()),
+          title: r[2] || (document.getElementById("outEventTitle").textContent || "Campus Event"),
+          attendee: formatFormalName(r[3] || "Attendee"),
+          id: r[4] || "N/A"
+        };
+        var exists = state.eventLogs.some(function (x) {
+          return x.date === entry.date && x.time === entry.time && x.title === entry.title && x.attendee === entry.attendee;
+        });
+        if (!exists) {
+          state.eventLogs.unshift(entry);
+          importedCount++;
+        }
+      }
+      if (importedCount > 0) {
+        saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+      }
+      renderEventHistory();
+      renderEventScannersForCurrentEvent();
+    } catch (err) {}
+  });
+
   document.getElementById("btnGenEventQr").addEventListener("click", function () {
     var title = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
     document.getElementById("outEventTitle").textContent = title;
@@ -3247,6 +3332,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       var payload = "LOGME-EVENT|v1|" + base + "|" + makeChecksum(base);
       syncEventQrVisuals(payload, title);
     }
+    renderEventScannersForCurrentEvent();
   });
 
   btnFullscreenEventQr.addEventListener("click", function () {
