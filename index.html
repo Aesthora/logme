@@ -1299,3 +1299,1304 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       var fileName = new TextDecoder().decode(u8.slice(pos + 46, pos + 46 + nameLen));
       pos += 46 + nameLen + extraLen + commentLen;
       var lhNameLen = view.getUint16(localHeaderOffset + 26, true), lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+      var dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+      var compSlice = u8.slice(dataStart, dataStart + compSize);
+      if (fileName.endsWith(".xml")) {
+        var xmlBytes;
+        if (compMethod === 0) xmlBytes = compSlice;
+        else if (compMethod === 8 && typeof DecompressionStream !== "undefined") {
+          var ds = new DecompressionStream("deflate-raw");
+          var writer = ds.writable.getWriter(); writer.write(compSlice); writer.close();
+          xmlBytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        } else throw new Error("Deflate decompression unavailable on this browser.");
+        entries[fileName] = new TextDecoder("utf-8").decode(xmlBytes);
+      }
+    }
+    var parser = new DOMParser(), sharedStrings = [];
+    if (entries["xl/sharedStrings.xml"]) {
+      var ssDoc = parser.parseFromString(entries["xl/sharedStrings.xml"], "application/xml");
+      var siNodes = ssDoc.getElementsByTagName("si");
+      for (var s = 0; s < siNodes.length; s++) {
+        var tNodes = siNodes[s].getElementsByTagName("t"), txt = "";
+        for (var t = 0; t < tNodes.length; t++) txt += tNodes[t].textContent || "";
+        sharedStrings.push(txt.trim());
+      }
+    }
+    var allSheets = [];
+    var sheetKeys = Object.keys(entries).filter(function (k) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(k); }).sort();
+    for (var sk = 0; sk < sheetKeys.length; sk++) {
+      var sDoc = parser.parseFromString(entries[sheetKeys[sk]], "application/xml");
+      var rowNodes = sDoc.getElementsByTagName("row"), matrix = [];
+      for (var r = 0; r < rowNodes.length; r++) {
+        var cNodes = rowNodes[r].getElementsByTagName("c"), sparseRow = [];
+        for (var c = 0; c < cNodes.length; c++) {
+          var ref = cNodes[c].getAttribute("r") || "", match = /^([A-Z]+)(\d+)$/i.exec(ref);
+          var colIdx = match ? colLettersToIndex(match[1].toUpperCase()) : c;
+          var cellType = cNodes[c].getAttribute("t") || "", val = "";
+          if (cellType === "inlineStr") {
+            var isNodes = cNodes[c].getElementsByTagName("t");
+            for (var it = 0; it < isNodes.length; it++) val += isNodes[it].textContent || "";
+          } else {
+            var vNode = cNodes[c].getElementsByTagName("v")[0];
+            var raw = vNode ? (vNode.textContent || "") : "";
+            val = cellType === "s" ? (sharedStrings[parseInt(raw, 10)] || "") : raw;
+          }
+          sparseRow[colIdx] = String(val).trim();
+        }
+        for (var fill = 0; fill < sparseRow.length; fill++) if (typeof sparseRow[fill] === "undefined") sparseRow[fill] = "";
+        matrix.push(sparseRow);
+      }
+      allSheets.push(matrix);
+    }
+    return allSheets;
+  }
+
+  function normalizeId(raw) { return String(raw || "").trim().toUpperCase().replace(/\s+/g, ""); }
+
+  function extractPairsFromMatrix(matrix, forcedRole) {
+    var students = {}, instructors = {};
+    if (!matrix || !matrix.length) return { students: students, instructors: instructors };
+    var blockDefs = [];
+    for (var r = 0; r < Math.min(8, matrix.length); r++) {
+      var row = matrix[r] || [];
+      for (var c = 0; c < row.length; c++) {
+        var cell = (row[c] || "").toLowerCase();
+        if (cell.indexOf("student") !== -1 && cell.indexOf("id") === -1) blockDefs.push({ role: "STUDENT", startCol: c, headerRow: r });
+        else if ((cell.indexOf("instructor") !== -1 || cell.indexOf("faculty") !== -1 || cell.indexOf("staff") !== -1) && cell.indexOf("id") === -1) blockDefs.push({ role: "INSTRUCTOR", startCol: c, headerRow: r });
+      }
+    }
+    if (blockDefs.length >= 2 && !forcedRole) {
+      for (var b = 0; b < blockDefs.length; b++) {
+        var bd = blockDefs[b], idCol = bd.startCol, nameCol = bd.startCol + 1, startRow = bd.headerRow + 1;
+        var subRow = matrix[startRow] || [];
+        if (((subRow[idCol] || "").toLowerCase().indexOf("id") !== -1) || ((subRow[nameCol] || "").toLowerCase().indexOf("name") !== -1)) startRow++;
+        for (var rr = startRow; rr < matrix.length; rr++) {
+          var rData = matrix[rr] || [], idVal = normalizeId(rData[idCol]), nameVal = formatFormalName(rData[nameCol]);
+          if (!idVal && !nameVal) continue;
+          if (/^(id|student\s*id|instructor\s*id|no\.?)$/i.test(idVal)) continue;
+          if (idVal) {
+            if (bd.role === "INSTRUCTOR") instructors[idVal] = nameVal || "Instructor";
+            else students[idVal] = nameVal || "Student";
+          }
+        }
+      }
+      return { students: students, instructors: instructors };
+    }
+    var idColIdx = 0, nameColIdx = 1, roleColIdx = -1, dataStart = 0;
+    for (var hr = 0; hr < Math.min(5, matrix.length); hr++) {
+      var hRow = matrix[hr] || [], foundHeader = false;
+      for (var hc = 0; hc < hRow.length; hc++) {
+        var hVal = (hRow[hc] || "").toLowerCase();
+        if (/^(id|student\s*id|id\s*number|emp\s*id|instructor\s*id)$/.test(hVal)) { idColIdx = hc; foundHeader = true; }
+        else if (/^(name|full\s*name|student\s*name|instructor\s*name)$/.test(hVal)) { nameColIdx = hc; foundHeader = true; }
+        else if (/^(role|type|category)$/.test(hVal)) { roleColIdx = hc; foundHeader = true; }
+      }
+      if (foundHeader) { dataStart = hr + 1; break; }
+    }
+    for (var i = dataStart; i < matrix.length; i++) {
+      var rItem = matrix[i] || [], rawId = normalizeId(rItem[idColIdx]), rawName = formatFormalName(rItem[nameColIdx]);
+      if (!rawId || /^(students?|instructors?|id|name)$/i.test(rawId)) continue;
+      var targetRole = forcedRole || "STUDENT";
+      if (!forcedRole && roleColIdx >= 0) {
+        var rTxt = (rItem[roleColIdx] || "").toLowerCase();
+        if (rTxt.indexOf("inst") !== -1 || rTxt.indexOf("staff") !== -1 || rTxt.indexOf("fac") !== -1) targetRole = "INSTRUCTOR";
+      }
+      if (targetRole === "INSTRUCTOR") instructors[rawId] = rawName || "Instructor";
+      else students[rawId] = rawName || "Student";
+    }
+    return { students: students, instructors: instructors };
+  }
+
+  var KEYS = {
+    PROFILE: "logme_profile_v1",
+    EVENT_LOGS: "logme_event_logs_v1",
+    TERMINAL: "logme_terminal_auth_v1",
+    REGISTRY: "logme_terminal_registry_v1",
+    RECORDS: "logme_terminal_records_v1",
+    POLICY: "logme_terminal_policy_v1",
+    MASK: "logme_terminal_mask_v1",
+    LAST_MODE: "logme_last_mode_v1",
+    EVENT_QR: "logme_event_qr_v1",
+    TERM_SYNC: "logme_terminal_sync_v1",
+    CLOUD_URL: "logme_cloud_db_url_v1"
+  };
+
+  var memoryStore = {};
+  function loadJSON(key, fallback) {
+    try {
+      var raw = window.localStorage ? window.localStorage.getItem(key) : null;
+      if (raw !== null && typeof raw !== "undefined") return JSON.parse(raw);
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+  }
+  function saveJSON(key, val) {
+    memoryStore[key] = val;
+    try {
+      if (window.localStorage) window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {}
+  }
+
+  var loadedProfile = loadJSON(KEYS.PROFILE, null);
+  if (loadedProfile && loadedProfile.name) loadedProfile.name = formatFormalName(loadedProfile.name);
+
+  var state = {
+    selectedRole: "STUDENT",
+    walkinRole: "STUDENT",
+    eventQrMode: "STATIC",
+    profile: loadedProfile,
+    eventLogs: loadJSON(KEYS.EVENT_LOGS, []),
+    terminal: loadJSON(KEYS.TERMINAL, null),
+    registry: loadJSON(KEYS.REGISTRY, { students: {}, instructors: {} }),
+    records: loadJSON(KEYS.RECORDS, []),
+    strictBlock: loadJSON(KEYS.POLICY, true),
+    maskIds: loadJSON(KEYS.MASK, true),
+    lastMode: loadJSON(KEYS.LAST_MODE, null),
+    lastQrWindow: -1,
+    lastEventQrWindow: -1,
+    latestEventPayload: "",
+    recentScanCache: {},
+    scanCooldownSec: 20
+  };
+
+  var terminalWorkspace = document.getElementById("terminalWorkspace");
+
+  function computeHashInt(str) {
+    var h1 = 0x811c9dc5, h2 = 0x1b873593;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 ^= c; h1 = Math.imul(h1, 0x01000193);
+      h2 ^= (c + i); h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    return ((h1 >>> 0) ^ (h2 >>> 0)) >>> 0;
+  }
+  function makeChecksum(baseStr) { return computeHashInt("LOGME_SALT_2026|" + baseStr).toString(36).toUpperCase().padStart(6, "0").slice(0, 6); }
+  function makeTotpCode(baseStr) {
+    var num = computeHashInt("TOTP|" + baseStr) % 1000000;
+    var padded = String(num).padStart(6, "0");
+    return padded.slice(0, 3) + " " + padded.slice(3, 6);
+  }
+  function makeShortEventCode(title) {
+    var num = computeHashInt("EVT_CODE|" + title.toLowerCase()) % 9000 + 1000;
+    return "EVT-" + num;
+  }
+  function getDateStamp(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function getTimeStamp(d) {
+    var hrs = d.getHours(), mins = String(d.getMinutes()).padStart(2, "0"), secs = String(d.getSeconds()).padStart(2, "0");
+    var ampm = hrs >= 12 ? "PM" : "AM", h12 = hrs % 12 || 12;
+    return String(h12).padStart(2, "0") + ":" + mins + ":" + secs + " " + ampm;
+  }
+  function get24Clock(d) {
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+  }
+  function maskIdValue(idVal) {
+    if (!idVal || idVal === "VISITOR") return idVal || "VISITOR";
+    if (!state.maskIds) return idVal;
+    if (idVal.length <= 4) return "****";
+    return idVal.slice(0, 4) + "****" + idVal.slice(-2);
+  }
+  function getInitials(name) {
+    var parts = String(name || "").replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return "--";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  var screenHome = document.getElementById("screenHome");
+  var screenEntry = document.getElementById("screenEntry");
+  var screenVerify = document.getElementById("screenVerify");
+  var modeBadgeBtn = document.getElementById("modeBadgeBtn");
+
+  function showScreen(name, persistMode) {
+    screenHome.classList.remove("active");
+    screenEntry.classList.remove("active");
+    screenVerify.classList.remove("active");
+    if (name === "entry") {
+      screenEntry.classList.add("active");
+      modeBadgeBtn.textContent = "Log Entry";
+      stopScanner("desk");
+      renderMyPass();
+      renderEventHistory();
+      if (persistMode) { state.lastMode = "entry"; saveJSON(KEYS.LAST_MODE, "entry"); }
+    } else if (name === "verify") {
+      screenVerify.classList.add("active");
+      modeBadgeBtn.textContent = "Verify & Log";
+      stopScanner("event");
+      renderTerminalState();
+      if (persistMode) { state.lastMode = "verify"; saveJSON(KEYS.LAST_MODE, "verify"); }
+    } else {
+      screenHome.classList.add("active");
+      modeBadgeBtn.textContent = "Select Role";
+      stopScanner("event");
+      stopScanner("desk");
+    }
+  }
+
+  document.getElementById("btnHomeLogo").addEventListener("click", function () { showScreen("home", false); });
+  modeBadgeBtn.addEventListener("click", function () { showScreen("home", false); });
+  document.getElementById("goEntryBtn").addEventListener("click", function () { showScreen("entry", true); });
+  document.getElementById("goVerifyBtn").addEventListener("click", function () { showScreen("verify", true); });
+
+  function updateNetPill() {
+    var pill = document.getElementById("netPill"), txt = document.getElementById("netText");
+    var isOnline = Boolean(navigator.onLine);
+    if (isOnline) { pill.classList.remove("offline"); txt.textContent = "Online"; }
+    else { pill.classList.add("offline"); txt.textContent = "Offline"; }
+    ["passConnBadge", "termConnBadge"].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = isOnline ? "Online" : "Offline";
+      b.className = "badge " + (isOnline ? "badge-sky" : "badge-amber");
+    });
+  }
+  var termCodeShown = false;
+  var btnToggleShowTermCode = document.getElementById("btnToggleShowTermCode");
+  var dispTerminalCodeBadge = document.getElementById("dispTerminalCodeBadge");
+  function syncTerminalCodeBadge() {
+    if (!btnToggleShowTermCode || !dispTerminalCodeBadge) return;
+    var codeVal = (state.terminal && state.terminal.code) ? state.terminal.code : (currentSetupCode || "LM-TERM-0000");
+    if (termCodeShown) {
+      dispTerminalCodeBadge.textContent = codeVal;
+      dispTerminalCodeBadge.style.display = "inline-block";
+      btnToggleShowTermCode.textContent = "Hide Code";
+    } else {
+      dispTerminalCodeBadge.style.display = "none";
+      btnToggleShowTermCode.textContent = "Show Code";
+    }
+  }
+  if (btnToggleShowTermCode) {
+    btnToggleShowTermCode.addEventListener("click", function () {
+      termCodeShown = !termCodeShown;
+      syncTerminalCodeBadge();
+    });
+  }
+
+  var btnCycleScanCooldown = document.getElementById("btnCycleScanCooldown");
+  function syncCooldownLabel() {
+    if (!btnCycleScanCooldown) return;
+    btnCycleScanCooldown.textContent = state.scanCooldownSec === 0 ? "Cooldown: Off" : ("Cooldown: " + state.scanCooldownSec + "s");
+  }
+  if (btnCycleScanCooldown) {
+    btnCycleScanCooldown.addEventListener("click", function () {
+      if (state.scanCooldownSec === 20) state.scanCooldownSec = 10;
+      else if (state.scanCooldownSec === 10) state.scanCooldownSec = 0;
+      else state.scanCooldownSec = 20;
+      syncCooldownLabel();
+    });
+  }
+  syncCooldownLabel();
+
+  function handleReconnectSync() {
+    updateNetPill();
+    state.eventLogs = loadJSON(KEYS.EVENT_LOGS, state.eventLogs);
+    state.records = loadJSON(KEYS.RECORDS, state.records);
+    syncRecordsByTerminalCode(getActiveTerminalCode());
+    renderEventHistory();
+    renderEventScannersForCurrentEvent();
+    renderLogbookRecords();
+    syncTerminalCodeBadge();
+    pullAndMergeCloudRecords(getActiveTerminalCode());
+  }
+
+  window.addEventListener("storage", function (e) {
+    if (!e || e.key === KEYS.EVENT_LOGS || e.key === KEYS.RECORDS || e.key === KEYS.TERMINAL) {
+      handleReconnectSync();
+    }
+  });
+
+  window.addEventListener("online", handleReconnectSync);
+  window.addEventListener("offline", updateNetPill);
+  updateNetPill();
+  syncTerminalCodeBadge();
+
+  var tabMyPass = document.getElementById("tabMyPass"), tabEventScan = document.getElementById("tabEventScan");
+  var viewMyPass = document.getElementById("viewMyPass"), viewEventScan = document.getElementById("viewEventScan");
+  tabMyPass.addEventListener("click", function () {
+    tabMyPass.classList.add("active"); tabEventScan.classList.remove("active");
+    viewMyPass.style.display = "block"; viewEventScan.style.display = "none";
+    stopScanner("event");
+  });
+  tabEventScan.addEventListener("click", function () {
+    tabEventScan.classList.add("active"); tabMyPass.classList.remove("active");
+    viewEventScan.style.display = "block"; viewMyPass.style.display = "none";
+    renderEventHistory();
+  });
+
+  var roleBtns = document.querySelectorAll("#rolePicker .seg-btn");
+  var idFieldWrap = document.getElementById("idFieldWrap"), lblMemberId = document.getElementById("lblMemberId");
+  var inpMemberId = document.getElementById("inpMemberId"), inpFullName = document.getElementById("inpFullName"), inpWalkinName = document.getElementById("inpWalkinName");
+
+  inpFullName.addEventListener("blur", function () { if (inpFullName.value.trim()) inpFullName.value = formatFormalName(inpFullName.value); });
+  inpWalkinName.addEventListener("blur", function () { if (inpWalkinName.value.trim()) inpWalkinName.value = formatFormalName(inpWalkinName.value); });
+
+  function selectPassRole(role) {
+    state.selectedRole = role;
+    roleBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-role") === role); });
+    if (role === "VISITOR") idFieldWrap.style.display = "none";
+    else {
+      idFieldWrap.style.display = "block";
+      lblMemberId.textContent = role === "INSTRUCTOR" ? "Instructor / Staff ID Number" : "Student ID Number";
+      inpMemberId.placeholder = "";
+    }
+  }
+  roleBtns.forEach(function (btn) { btn.addEventListener("click", function () { selectPassRole(btn.getAttribute("data-role")); }); });
+
+  document.getElementById("btnGenPass").addEventListener("click", function () {
+    var name = formatFormalName(inpFullName.value); inpFullName.value = name;
+    var idVal = normalizeId(inpMemberId.value), errBox = document.getElementById("passFormErr");
+    errBox.classList.remove("show");
+    if (!name) { errBox.textContent = "Please enter your full name."; errBox.classList.add("show"); return; }
+    if (state.selectedRole !== "VISITOR" && !idVal) { errBox.textContent = "Please enter your ID number."; errBox.classList.add("show"); return; }
+    state.profile = { role: state.selectedRole, name: name, id: state.selectedRole === "VISITOR" ? "VISITOR" : idVal };
+    state.lastMode = "entry";
+    saveJSON(KEYS.PROFILE, state.profile); saveJSON(KEYS.LAST_MODE, "entry");
+    state.lastQrWindow = -1;
+    renderMyPass();
+  });
+
+  document.getElementById("btnEditPass").addEventListener("click", function () {
+    document.getElementById("passSetupCard").style.display = "block";
+    document.getElementById("passDisplayCard").style.display = "none";
+    if (state.profile) {
+      selectPassRole(state.profile.role);
+      inpFullName.value = formatFormalName(state.profile.name);
+      inpMemberId.value = state.profile.id === "VISITOR" ? "" : state.profile.id;
+    }
+  });
+
+  function renderMyPass() {
+    var setupCard = document.getElementById("passSetupCard"), dispCard = document.getElementById("passDisplayCard");
+    if (!state.profile) { setupCard.style.display = "block"; dispCard.style.display = "none"; return; }
+    state.profile.name = formatFormalName(state.profile.name);
+    setupCard.style.display = "none"; dispCard.style.display = "block";
+    document.getElementById("dispRoleBadge").textContent = state.profile.role === "INSTRUCTOR" ? "INSTRUCTOR / STAFF" : state.profile.role;
+    document.getElementById("dispInitials").textContent = getInitials(state.profile.name);
+    document.getElementById("dispName").textContent = state.profile.name;
+    document.getElementById("dispMemberTag").textContent = state.profile.role === "VISITOR" ? "GUEST" : "MEMBER";
+    if (state.profile.role === "VISITOR") document.getElementById("dispIdLine").textContent = "Temporary Visitor Pass";
+    else if (state.profile.role === "INSTRUCTOR") document.getElementById("dispIdLine").textContent = "Staff ID: " + state.profile.id;
+    else document.getElementById("dispIdLine").textContent = "Student ID: " + state.profile.id;
+  }
+
+  var CIRCUMFERENCE = 2 * Math.PI * 21;
+  var ringArc = document.getElementById("ringArc"), ringSecText = document.getElementById("ringSecText");
+  var dispClock = document.getElementById("dispClock"), dispTotpCode = document.getElementById("dispTotpCode");
+  var qrCanvas = document.getElementById("qrCanvas"), qrFrameBox = document.getElementById("qrFrameBox");
+  var eventQrCanvas = document.getElementById("eventQrCanvas"), fullscreenQrCanvas = document.getElementById("fullscreenQrCanvas");
+  var fullscreenQrModal = document.getElementById("fullscreenQrModal");
+
+  function syncEventQrVisuals(payload, title) {
+    state.latestEventPayload = payload;
+    QRCodec.renderToCanvas(eventQrCanvas, payload);
+    if (fullscreenQrModal && fullscreenQrModal.classList.contains("open")) {
+      document.getElementById("fsEventTitle").textContent = title;
+      document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
+      QRCodec.renderToCanvas(fullscreenQrCanvas, payload);
+    }
+  }
+
+  function tickLoop() {
+    var nowMs = Date.now(), nowDate = new Date(nowMs);
+    var win = Math.floor(nowMs / 10000), remaining = Math.max(0, 10 - ((nowMs % 10000) / 1000));
+    if (dispClock) dispClock.textContent = get24Clock(nowDate);
+    if (state.profile && document.getElementById("passDisplayCard").style.display !== "none") {
+      ringArc.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - remaining / 10));
+      ringArc.style.stroke = remaining <= 3.0 ? "#f59e0b" : "#38bdf8";
+      ringSecText.textContent = remaining.toFixed(1) + "s";
+      if (win !== state.lastQrWindow) {
+        state.lastQrWindow = win;
+        var formalName = formatFormalName(state.profile.name);
+        var base = win + "|" + state.profile.role + "|" + formalName + "|" + state.profile.id;
+        var payload = "LOGME|v1|" + base + "|" + makeChecksum(base);
+        dispTotpCode.textContent = makeTotpCode(base);
+        QRCodec.renderToCanvas(qrCanvas, payload);
+        if (qrFrameBox) {
+          qrFrameBox.classList.add("pulse-refresh");
+          setTimeout(function () { qrFrameBox.classList.remove("pulse-refresh"); }, 180);
+        }
+      }
+    }
+    var eventOut = document.getElementById("eventQrOutput");
+    if (eventOut && eventOut.style.display !== "none" && state.eventQrMode === "ROTATING") {
+      if (win !== state.lastEventQrWindow) {
+        state.lastEventQrWindow = win;
+        var eTitle = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
+        var eBase = "ROT|" + win + "|" + eTitle;
+        syncEventQrVisuals("LOGME-EVENT|v1|" + eBase + "|" + makeChecksum(eBase), eTitle);
+      }
+    }
+    var evTimerEl = document.getElementById("eventScanTimerBadge");
+    if (evTimerEl) {
+      evTimerEl.textContent = remaining.toFixed(1) + "s";
+      evTimerEl.style.borderColor = remaining <= 3.0 ? "rgba(245, 158, 11, 0.45)" : "rgba(56, 189, 248, 0.34)";
+      evTimerEl.style.color = remaining <= 3.0 ? "#f59e0b" : "#38bdf8";
+    }
+    requestAnimationFrame(tickLoop);
+  }
+  requestAnimationFrame(tickLoop);
+
+  var activeStreams = { event: null, desk: null }, activeTimers = { event: null, desk: null };
+  var scratchCanvas = document.createElement("canvas"), scratchCtx = scratchCanvas.getContext("2d");
+
+  function stopScanner(kind) {
+    if (activeTimers[kind]) { clearInterval(activeTimers[kind]); activeTimers[kind] = null; }
+    if (activeStreams[kind]) { activeStreams[kind].getTracks().forEach(function (t) { t.stop(); }); activeStreams[kind] = null; }
+    var vid = document.getElementById(kind === "event" ? "eventVideo" : "deskVideo");
+    var ret = document.getElementById(kind === "event" ? "eventReticle" : "deskReticle");
+    var ph = document.getElementById(kind === "event" ? "eventCamPlaceholder" : "deskCamPlaceholder");
+    var btn = document.getElementById(kind === "event" ? "btnToggleEventCam" : "btnToggleDeskCam");
+    if (vid) vid.style.display = "none";
+    if (ret) ret.style.display = "none";
+    if (ph) { ph.style.display = "block"; ph.style.position = "static"; ph.style.background = "none"; ph.style.padding = "20px"; }
+    if (btn) btn.textContent = kind === "event" ? "Start Camera" : "Start Scanner";
+  }
+
+  async function decodeVideoFrame(vid, nativeDetector) {
+    if (nativeDetector) {
+      try {
+        var codes = await nativeDetector.detect(vid);
+        if (codes && codes.length > 0 && codes[0].rawValue) return codes[0].rawValue.trim();
+      } catch (e) {}
+    }
+    if (!scratchCtx || vid.videoWidth === 0 || vid.videoHeight === 0) return null;
+    var sampleW = Math.min(360, vid.videoWidth);
+    var sampleH = Math.max(1, Math.round((vid.videoHeight / vid.videoWidth) * sampleW));
+    scratchCanvas.width = sampleW; scratchCanvas.height = sampleH;
+    scratchCtx.drawImage(vid, 0, 0, sampleW, sampleH);
+    return QRCodec.decodeFromImageData(scratchCtx.getImageData(0, 0, sampleW, sampleH));
+  }
+
+  async function startScanner(kind, onDecode) {
+    if (activeStreams[kind]) { stopScanner(kind); return; }
+    var vid = document.getElementById(kind === "event" ? "eventVideo" : "deskVideo");
+    var ret = document.getElementById(kind === "event" ? "eventReticle" : "deskReticle");
+    var ph = document.getElementById(kind === "event" ? "eventCamPlaceholder" : "deskCamPlaceholder");
+    var btn = document.getElementById(kind === "event" ? "btnToggleEventCam" : "btnToggleDeskCam");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { ph.textContent = "Camera is not available on this device."; return; }
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      activeStreams[kind] = stream;
+      vid.srcObject = stream;
+      await vid.play();
+      vid.style.display = "block"; ret.style.display = "block"; ph.style.display = "none";
+      btn.textContent = "Stop Camera";
+      var nativeDetector = ("BarcodeDetector" in window) ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+      activeTimers[kind] = setInterval(async function () {
+        if (vid.readyState < 2) return;
+        var decoded = await decodeVideoFrame(vid, nativeDetector);
+        if (decoded) onDecode(decoded);
+      }, 120);
+    } catch (err) {
+      ph.textContent = "Camera permission is blocked or unavailable on this device.";
+    }
+  }
+
+  function showBanner(el, type, html) {
+    el.className = "alert-banner " + type;
+    void el.offsetWidth;
+    el.classList.add("show");
+    el.innerHTML = html;
+  }
+
+  function logEventAttendance(title) {
+    var banner = document.getElementById("eventScanBanner"), now = new Date();
+    var dateStr = getDateStamp(now), timeStr = getTimeStamp(now);
+    var already = state.eventLogs.some(function (item) { return item.date === dateStr && item.title.toLowerCase() === title.toLowerCase(); });
+    if (already) {
+      showBanner(banner, "alert-warn", "<b>Already Checked In:</b> You already logged attendance for <b>" + escapeHtml(title) + "</b> today.");
+      return;
+    }
+    var attName = state.profile ? formatFormalName(state.profile.name) : "Unset Profile";
+    var attId = state.profile ? state.profile.id : "N/A";
+    var isTyped = /^Event \(EVT-/i.test(title) || (/^Event \(/i.test(title) && title.indexOf("QR") === -1);
+    state.eventLogs.unshift({
+      date: dateStr, time: timeStr, title: title,
+      attendee: attName,
+      id: attId
+    });
+    saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+
+    var activeEvCode = getActiveTerminalCode();
+    state.records.unshift({
+      date: dateStr,
+      time: timeStr,
+      role: state.profile ? state.profile.role : "VISITOR",
+      name: attName,
+      id: attId,
+      status: isTyped ? ("Event Code: " + title) : ("Event Scan: " + title),
+      terminal: state.terminal ? state.terminal.name : "Event Logbook",
+      terminalCode: activeEvCode
+    });
+    syncRecordsByTerminalCode(activeEvCode);
+
+    renderEventHistory();
+    renderEventScannersForCurrentEvent();
+    renderLogbookRecords();
+    showBanner(banner, "alert-ok", "<b>Event Check-In Recorded</b><br/>Event: <b>" + escapeHtml(title) + "</b> &middot; Time: <b>" + timeStr + "</b>");
+  }
+
+  var lastEvRaw = "", lastEvSeen = 0;
+  function processEventQrPayload(raw) {
+    var banner = document.getElementById("eventScanBanner"), trimmed = String(raw || "").trim();
+    if (!trimmed) return;
+    var nowSeen = Date.now();
+    if (trimmed === lastEvRaw && nowSeen - lastEvSeen < 2500) { lastEvSeen = nowSeen; return; }
+    lastEvRaw = trimmed; lastEvSeen = nowSeen;
+    var parts = trimmed.split("|");
+    if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
+      var mode = parts[2], title = "";
+      if (mode === "STATIC" && parts.length === 5) {
+        title = parts[3];
+        if (makeChecksum("STATIC|" + title) !== parts[4]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Event QR checksum failed."); return; }
+      } else if (mode === "ROT" && parts.length === 6) {
+        var win = parseInt(parts[3], 10); title = parts[4];
+        if (makeChecksum("ROT|" + win + "|" + title) !== parts[5]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed."); return; }
+        if (Math.abs(Math.floor(Date.now() / 10000) - win) > 1) { showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code."); return; }
+      } else { showBanner(banner, "alert-err", "<b>Malformed Event QR:</b> Unrecognized format."); return; }
+      logEventAttendance(title);
+      return;
+    }
+    logEventAttendance(/^EVT-\d+$/i.test(trimmed) ? ("Event (" + trimmed.toUpperCase() + ")") : trimmed);
+  }
+
+  document.getElementById("btnToggleEventCam").addEventListener("click", function () { startScanner("event", processEventQrPayload); });
+
+  var useCodePanel = document.getElementById("useCodePanel");
+  document.getElementById("btnToggleUseCode").addEventListener("click", function () {
+    var isOpen = useCodePanel.style.display !== "none";
+    useCodePanel.style.display = isOpen ? "none" : "block";
+    if (!isOpen) document.getElementById("inpUseEventCode").focus();
+  });
+
+  document.getElementById("btnApplyEventCode").addEventListener("click", function () {
+    var inp = document.getElementById("inpUseEventCode"), codeVal = inp.value.trim();
+    var banner = document.getElementById("eventScanBanner");
+    if (!codeVal) { showBanner(banner, "alert-err", "<b>Missing Code:</b> Enter an event code first."); return; }
+    inp.value = "";
+    logEventAttendance(/^EVT-\d+$/i.test(codeVal) ? ("Event (" + codeVal.toUpperCase() + ")") : codeVal);
+  });
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderEventHistory() {
+    var listEl = document.getElementById("eventHistoryList");
+    if (!state.eventLogs.length) { listEl.innerHTML = '<div class="empty-note">No event check-ins recorded yet.</div>'; return; }
+    var groups = {};
+    state.eventLogs.forEach(function (row) { if (!groups[row.date]) groups[row.date] = []; groups[row.date].push(row); });
+    var html = "";
+    Object.keys(groups).sort().reverse().forEach(function (dateKey) {
+      html += '<div class="day-group"><div class="day-head"><span>' + dateKey + '</span><span>' + groups[dateKey].length + ' event(s)</span></div>';
+      groups[dateKey].forEach(function (item) {
+        html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(item.title) + '</div><div class="log-meta">' + escapeHtml(formatFormalName(item.attendee)) + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(item.time) + '</div><span class="badge badge-sky">Checked In</span></div></div>';
+      });
+      html += '</div>';
+    });
+    listEl.innerHTML = html;
+  }
+
+  document.getElementById("btnExportEventCsv").addEventListener("click", function () {
+    if (!state.eventLogs.length) return;
+    var lines = ["Date,Time,Event Title,Attendee Name,Member ID"];
+    state.eventLogs.forEach(function (r) { lines.push([r.date, r.time, csvCell(r.title), csvCell(formatFormalName(r.attendee)), csvCell(r.id)].join(",")); });
+    downloadCsv(lines.join("\n"), "LogMe_Event_Attendance_" + getDateStamp(new Date()) + ".csv");
+  });
+
+  var currentSetupCode = "", inpSetupCode = document.getElementById("inpSetupCode");
+  function generateRandomTerminalCode() {
+    var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz";
+    var len = 8 + Math.floor(Math.random() * 5);
+    var out = "";
+    if (window.crypto && window.crypto.getRandomValues) {
+      var arr = new Uint32Array(len);
+      window.crypto.getRandomValues(arr);
+      for (var i = 0; i < len; i++) {
+        out += alphabet[arr[i] % alphabet.length];
+      }
+    } else {
+      for (var j = 0; j < len; j++) {
+        out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+    }
+    return out;
+  }
+
+  function registerDeviceForCode(codeVal, termName) {
+    var normCode = String(codeVal || "").trim();
+    if (!normCode) return;
+    var regKey = "logme_registered_codes_v1";
+    var regMap = loadJSON(regKey, {});
+    var deviceId = loadJSON("logme_device_id_v1", null);
+    if (!deviceId) {
+      deviceId = "DEV-" + generateRandomTerminalCode();
+      saveJSON("logme_device_id_v1", deviceId);
+    }
+    if (!regMap[normCode]) {
+      regMap[normCode] = { code: normCode, devices: [], updatedAt: new Date().toISOString() };
+    }
+    var entry = { deviceId: deviceId, label: termName || "Terminal", joinedAt: new Date().toISOString() };
+    var idx = regMap[normCode].devices.findIndex(function (d) { return d.deviceId === deviceId; });
+    if (idx === -1) regMap[normCode].devices.push(entry);
+    else regMap[normCode].devices[idx] = entry;
+    regMap[normCode].updatedAt = new Date().toISOString();
+    saveJSON(regKey, regMap);
+  }
+
+  function generateAndApplyTerminalCode() {
+    currentSetupCode = generateRandomTerminalCode();
+    document.getElementById("generatedSetupCode").textContent = currentSetupCode;
+    inpSetupCode.value = currentSetupCode;
+  }
+  generateAndApplyTerminalCode();
+
+  document.getElementById("btnGenerateAndFillCode").addEventListener("click", function () {
+    generateAndApplyTerminalCode();
+    document.getElementById("authErrBanner").classList.remove("show");
+  });
+
+  document.getElementById("btnActivateTerminal").addEventListener("click", function () {
+    var tName = document.getElementById("inpTerminalName").value.trim() || "Logbook Terminal";
+    var entered = inpSetupCode.value.trim(), errEl = document.getElementById("authErrBanner");
+    errEl.classList.remove("show");
+    if (!entered) { errEl.textContent = "Tap Generate Code or enter a terminal code first."; errEl.classList.add("show"); return; }
+    registerDeviceForCode(entered, tName);
+    state.terminal = { name: tName, code: entered, activatedAt: getDateStamp(new Date()) + " " + getTimeStamp(new Date()) };
+    state.lastMode = "verify";
+    saveJSON(KEYS.TERMINAL, state.terminal); saveJSON(KEYS.LAST_MODE, "verify");
+    syncRecordsByTerminalCode(entered);
+    renderTerminalState();
+    syncTerminalCodeBadge();
+    pullAndMergeCloudRecords(entered);
+  });
+
+  function renderTerminalState() {
+    var authCard = document.getElementById("terminalAuthCard"), statusText = document.getElementById("settingsTermStatus");
+    if (!state.terminal) {
+      authCard.style.display = "block"; terminalWorkspace.style.display = "none";
+      statusText.textContent = "Not Authorized"; return;
+    }
+    authCard.style.display = "none"; terminalWorkspace.style.display = "block";
+    statusText.textContent = "Authorized (" + state.terminal.name + ")";
+    document.getElementById("terminalHeaderLabel").textContent = state.terminal.name + " — Scanner";
+    updateRegistryStats(); updatePolicyButtons(); renderLogbookRecords();
+  }
+
+  function updateRegistryStats() {
+    var sCount = Object.keys(state.registry.students || {}).length, iCount = Object.keys(state.registry.instructors || {}).length;
+    document.getElementById("cntStudents").textContent = String(sCount);
+    document.getElementById("cntInstructors").textContent = String(iCount);
+    document.getElementById("cntTotalReg").textContent = String(sCount + iCount);
+  }
+
+  function updatePolicyButtons() {
+    document.getElementById("btnPolicyToggle").textContent = state.strictBlock ? "Policy: Strict Block" : "Policy: Flag Unregistered";
+    document.getElementById("btnMaskToggle").textContent = state.maskIds ? "Mask IDs: On" : "Mask IDs: Off";
+  }
+
+  document.getElementById("btnPolicyToggle").addEventListener("click", function () {
+    state.strictBlock = !state.strictBlock; saveJSON(KEYS.POLICY, state.strictBlock); updatePolicyButtons();
+  });
+  document.getElementById("btnMaskToggle").addEventListener("click", function () {
+    state.maskIds = !state.maskIds; saveJSON(KEYS.MASK, state.maskIds); updatePolicyButtons(); renderLogbookRecords();
+  });
+
+  async function handleRegistryUpload(file, forcedRole) {
+    var banner = document.getElementById("registryBanner");
+    if (!file) return;
+    try {
+      var nameLower = file.name.toLowerCase(), addedStudents = 0, addedInstructors = 0;
+      if (nameLower.endsWith(".xlsx")) {
+        var sheets = await extractXlsxSheets(await file.arrayBuffer());
+        sheets.forEach(function (matrix) {
+          var parsed = extractPairsFromMatrix(matrix, forcedRole);
+          Object.keys(parsed.students).forEach(function (id) { state.registry.students[id] = parsed.students[id]; addedStudents++; });
+          Object.keys(parsed.instructors).forEach(function (id) { state.registry.instructors[id] = parsed.instructors[id]; addedInstructors++; });
+        });
+      } else {
+        var parsedCsv = extractPairsFromMatrix(parseCsvText(await file.text()), forcedRole);
+        Object.keys(parsedCsv.students).forEach(function (id) { state.registry.students[id] = parsedCsv.students[id]; addedStudents++; });
+        Object.keys(parsedCsv.instructors).forEach(function (id) { state.registry.instructors[id] = parsedCsv.instructors[id]; addedInstructors++; });
+      }
+      saveJSON(KEYS.REGISTRY, state.registry); updateRegistryStats();
+      showBanner(banner, "alert-ok", "<b>Masterlist Updated:</b> Loaded <b>" + addedStudents + "</b> student(s) and <b>" + addedInstructors + "</b> instructor(s) from <b>" + escapeHtml(file.name) + "</b>.");
+    } catch (err) {
+      showBanner(banner, "alert-err", "<b>Import Failed:</b> " + escapeHtml(err.message || "Could not read file."));
+    }
+  }
+
+  document.getElementById("fileCombinedRegistry").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], null); e.target.value = ""; });
+  document.getElementById("fileStudentsOnly").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], "STUDENT"); e.target.value = ""; });
+  document.getElementById("fileInstructorsOnly").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], "INSTRUCTOR"); e.target.value = ""; });
+
+  function evaluateMembership(role, idVal) {
+    if (role === "VISITOR") return { ok: true, status: "Visitor" };
+    var sMap = state.registry.students || {}, iMap = state.registry.instructors || {};
+    if (!Object.keys(sMap).length && !Object.keys(iMap).length) return { ok: true, status: "Verified" };
+    var norm = normalizeId(idVal);
+    if (role === "STUDENT") {
+      if (sMap[norm]) return { ok: true, status: "Verified", regName: sMap[norm] };
+      if (iMap[norm]) return { ok: false, status: "Role Mismatch" };
+      return { ok: false, status: "Unregistered" };
+    }
+    if (role === "INSTRUCTOR") {
+      if (iMap[norm]) return { ok: true, status: "Verified", regName: iMap[norm] };
+      if (sMap[norm]) return { ok: false, status: "Role Mismatch" };
+      return { ok: false, status: "Unregistered" };
+    }
+    return { ok: false, status: "Unregistered" };
+  }
+
+  function getActiveTerminalCode() {
+    if (state.terminal && state.terminal.code) return String(state.terminal.code).trim();
+    var inpC = document.getElementById("inpSetupCode");
+    if (inpC && inpC.value.trim()) return inpC.value.trim();
+    return currentSetupCode || "LM-TERM-0000";
+  }
+
+  function syncRecordsByTerminalCode(termCode) {
+    var codeKey = String(termCode || "").trim();
+    if (!codeKey) return;
+    var syncMap = loadJSON(KEYS.TERM_SYNC, {});
+    var existingBucket = Array.isArray(syncMap[codeKey]) ? syncMap[codeKey] : [];
+
+    var seen = {};
+    var merged = [];
+
+    function pushUnique(r) {
+      if (!r) return;
+      var rCode = String(r.terminalCode || codeKey).trim();
+      if (rCode !== codeKey) return;
+      var k = [r.date || "", r.time || "", r.role || "", r.id || "", (r.name || "").toLowerCase(), r.status || ""].join("|");
+      if (!seen[k]) {
+        seen[k] = true;
+        merged.push(Object.assign({}, r, { terminalCode: codeKey }));
+      }
+    }
+
+    state.records.forEach(pushUnique);
+    existingBucket.forEach(pushUnique);
+
+    syncMap[codeKey] = merged;
+    saveJSON(KEYS.TERM_SYNC, syncMap);
+
+    var others = state.records.filter(function (r) {
+      return String(r.terminalCode || codeKey).trim() !== codeKey;
+    });
+    state.records = merged.concat(others);
+    saveJSON(KEYS.RECORDS, state.records);
+  }
+
+  function recordEntry(entryObj) {
+    var now = new Date();
+    var activeCode = getActiveTerminalCode();
+    var rec = {
+      date: getDateStamp(now), time: getTimeStamp(now),
+      role: entryObj.role, name: formatFormalName(entryObj.name),
+      id: entryObj.id || "VISITOR", status: entryObj.status,
+      terminal: state.terminal ? state.terminal.name : "Desk",
+      terminalCode: activeCode
+    };
+    state.records.unshift(rec);
+    syncRecordsByTerminalCode(activeCode);
+    pushRecordToCloud(rec, activeCode);
+    pullAndMergeCloudRecords(activeCode);
+    renderLogbookRecords();
+    return rec;
+  }
+
+  function processPassPayload(raw) {
+    var banner = document.getElementById("deskScanBanner"), trimmed = String(raw || "").trim(), parts = trimmed.split("|");
+    if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
+      var evtTitle = parts[2] === "STATIC" ? parts[3] : (parts[2] === "ROT" ? parts[4] : "Event");
+      showBanner(banner, "alert-warn", "<b>Event QR Detected:</b> This is an Event QR for <b>" + escapeHtml(evtTitle || "Event") + "</b>. Attendees scan Event QR codes under <b>Log Entry &gt; Scan Event QR</b>, while this scanner checks in personal <b>My QR Pass</b> codes.");
+      return;
+    }
+    if (parts.length !== 7 || parts[0] !== "LOGME" || parts[1] !== "v1") {
+      showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a valid LogMe rotating pass.");
+      return;
+    }
+    var win = parseInt(parts[2], 10), role = parts[3], rawName = parts[4], idVal = parts[5], csum = parts[6];
+    if (makeChecksum(win + "|" + role + "|" + rawName + "|" + idVal) !== csum) {
+      showBanner(banner, "alert-err", "<b>Tampered Pass:</b> Cryptographic checksum mismatch.");
+      return;
+    }
+    var name = formatFormalName(rawName);
+    if (Math.abs(Math.floor(Date.now() / 10000) - win) > 2) {
+      showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.");
+      return;
+    }
+    var personOrCodeKey = role + "|" + idVal + "|" + name.toLowerCase();
+    var nowScanMs = Date.now();
+    var cooldownMs = state.scanCooldownSec * 1000;
+    if (cooldownMs > 0 && state.recentScanCache[personOrCodeKey] && (nowScanMs - state.recentScanCache[personOrCodeKey]) < cooldownMs) {
+      var waitSec = Math.ceil((cooldownMs - (nowScanMs - state.recentScanCache[personOrCodeKey])) / 1000);
+      var cdMsg = "<b>Cooldown Active (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> was already scanned. Wait <b>" + waitSec + "s</b> before scanning again.";
+      if (banner.innerHTML !== cdMsg || !banner.classList.contains("show")) {
+        showBanner(banner, "alert-warn", cdMsg);
+      }
+      return;
+    }
+    state.recentScanCache[personOrCodeKey] = nowScanMs;
+
+    var check = evaluateMembership(role, idVal);
+    if (!check.ok && state.strictBlock) {
+      showBanner(banner, "alert-err", "<b>Entry Blocked (" + escapeHtml(check.status) + "):</b> ID <b>" + escapeHtml(idVal) + "</b> (" + escapeHtml(name) + ") is not authorized as <b>" + escapeHtml(role) + "</b> on this terminal.");
+      return;
+    }
+    var rec = recordEntry({ role: role, name: name, id: idVal, status: check.status });
+    showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>" + escapeHtml(rec.status) + " &middot; Checked In at " + escapeHtml(rec.time) + "</b><br/>" + escapeHtml(rec.name) + " (" + escapeHtml(rec.role) + (rec.id !== "VISITOR" ? " &middot; " + escapeHtml(rec.id) : "") + ")");
+  }
+
+  document.getElementById("btnToggleDeskCam").addEventListener("click", function () { startScanner("desk", processPassPayload); });
+
+  var walkinBtns = document.querySelectorAll("#walkinRolePicker .seg-btn");
+  walkinBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.walkinRole = b.getAttribute("data-role");
+      walkinBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
+      document.getElementById("walkinIdWrap").style.display = state.walkinRole === "VISITOR" ? "none" : "block";
+    });
+  });
+
+  document.getElementById("btnSaveWalkin").addEventListener("click", function () {
+    var wName = formatFormalName(inpWalkinName.value); inpWalkinName.value = wName;
+    var wId = normalizeId(document.getElementById("inpWalkinId").value), banner = document.getElementById("deskScanBanner");
+    if (!wName) { showBanner(banner, "alert-err", "<b>Missing Name:</b> Enter the walk-in person's full name."); return; }
+    if (state.walkinRole !== "VISITOR" && !wId) { showBanner(banner, "alert-err", "<b>Missing ID:</b> Enter an ID number or switch role to Visitor."); return; }
+    var check = evaluateMembership(state.walkinRole, wId);
+    if (!check.ok && state.strictBlock) {
+      showBanner(banner, "alert-err", "<b>Walk-In Blocked (" + escapeHtml(check.status) + "):</b> ID <b>" + escapeHtml(wId) + "</b> is not in this terminal's masterlist.");
+      return;
+    }
+    var rec = recordEntry({ role: state.walkinRole, name: wName, id: state.walkinRole === "VISITOR" ? "VISITOR" : wId, status: state.walkinRole === "VISITOR" ? "Visitor (Manual)" : (check.ok ? "Verified (Manual)" : check.status) });
+    inpWalkinName.value = ""; document.getElementById("inpWalkinId").value = "";
+    showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>Manual Check-In Saved at " + escapeHtml(rec.time) + ":</b> " + escapeHtml(rec.name));
+  });
+
+  var emodeBtns = document.querySelectorAll("#eventModePicker .seg-btn");
+  emodeBtns.forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.eventQrMode = b.getAttribute("data-emode");
+      emodeBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
+      state.lastEventQrWindow = -1;
+    });
+  });
+
+  var btnFullscreenEventQr = document.getElementById("btnFullscreenEventQr");
+
+  function renderEventScannersForCurrentEvent() {
+    var listEl = document.getElementById("eventScannersList"), sumEl = document.getElementById("eventScannersSummary");
+    if (!listEl || !sumEl) return;
+    var curTitle = (document.getElementById("outEventTitle").textContent || "").trim().toLowerCase();
+    var curCode = (document.getElementById("outEventCode").textContent || "").trim().toLowerCase();
+    var matching = state.eventLogs.filter(function (row) {
+      var rTitle = String(row.title || "").toLowerCase();
+      if (!curTitle && !curCode) return true;
+      var titleMatch = curTitle && (rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1);
+      var codeMatch = curCode && (rTitle.indexOf(curCode) !== -1 || (curCode.indexOf("evt-") === 0 && rTitle.indexOf(curCode.slice(4)) !== -1));
+      return Boolean(titleMatch || codeMatch);
+    });
+    sumEl.textContent = matching.length + " attendee" + (matching.length === 1 ? "" : "s") + " recorded for this event.";
+    if (!matching.length) {
+      listEl.innerHTML = '<div class="empty-note">No scans or typed codes recorded yet for this event.</div>';
+      return;
+    }
+    var outHtml = "";
+    matching.forEach(function (m) {
+      var isTypedCode = String(m.title || "").toLowerCase().indexOf("event (") === 0;
+      var tagLabel = isTypedCode ? "Code" : "Scanned";
+      outHtml += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(formatFormalName(m.attendee || "Attendee")) + '</div><div class="log-meta">' + escapeHtml(m.title || "") + ' &middot; ID: ' + escapeHtml(m.id || "N/A") + ' &middot; ' + escapeHtml(m.date || "") + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(m.time || "") + '</div><span class="badge badge-sky">' + tagLabel + '</span></div></div>';
+    });
+    listEl.innerHTML = outHtml;
+  }
+
+  document.getElementById("fileImportEventAttendance").addEventListener("change", async function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      var rows = parseCsvText(await file.text()), importedCount = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (!r || r.length < 3 || (/^date$/i.test(r[0]) && /^time$/i.test(r[1]))) continue;
+        var entry = {
+          date: r[0] || getDateStamp(new Date()), time: r[1] || getTimeStamp(new Date()),
+          title: r[2] || (document.getElementById("outEventTitle").textContent || "Campus Event"),
+          attendee: formatFormalName(r[3] || "Attendee"), id: r[4] || "N/A"
+        };
+        var exists = state.eventLogs.some(function (x) { return x.date === entry.date && x.time === entry.time && x.title === entry.title && x.attendee === entry.attendee; });
+        if (!exists) { state.eventLogs.unshift(entry); importedCount++; }
+      }
+      if (importedCount > 0) saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+      renderEventHistory(); renderEventScannersForCurrentEvent();
+    } catch (err) {}
+  });
+
+  document.getElementById("btnGenEventQr").addEventListener("click", function () {
+    var title = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
+    document.getElementById("outEventTitle").textContent = title;
+    document.getElementById("outEventSub").textContent = state.eventQrMode === "ROTATING" ? "10-Second Anti-Proxy Rotating Event QR" : "Static Event QR · Scan via Log Entry > Scan Event QR";
+    document.getElementById("outEventCode").textContent = makeShortEventCode(title);
+    document.getElementById("eventQrOutput").style.display = "block";
+    btnFullscreenEventQr.style.display = "inline-flex";
+    state.lastEventQrWindow = -1;
+    if (state.eventQrMode === "STATIC") {
+      var base = "STATIC|" + title;
+      syncEventQrVisuals("LOGME-EVENT|v1|" + base + "|" + makeChecksum(base), title);
+    }
+    renderEventScannersForCurrentEvent();
+    saveJSON(KEYS.EVENT_QR, { title: title, mode: state.eventQrMode });
+  });
+
+  document.getElementById("btnCloseEventQr").addEventListener("click", function () {
+    document.getElementById("eventQrOutput").style.display = "none";
+    btnFullscreenEventQr.style.display = "none";
+    state.latestEventPayload = "";
+    try { localStorage.removeItem(KEYS.EVENT_QR); } catch (e) {}
+  });
+
+  btnFullscreenEventQr.addEventListener("click", function () {
+    var title = document.getElementById("outEventTitle").textContent || "Campus Event";
+    document.getElementById("fsEventTitle").textContent = title;
+    document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
+    if (state.latestEventPayload) QRCodec.renderToCanvas(fullscreenQrCanvas, state.latestEventPayload);
+    fullscreenQrModal.classList.add("open");
+  });
+  document.getElementById("btnCloseFullscreenQr").addEventListener("click", function () { fullscreenQrModal.classList.remove("open"); });
+  fullscreenQrModal.addEventListener("click", function (e) { if (e.target === fullscreenQrModal) fullscreenQrModal.classList.remove("open"); });
+
+  var currentRecordFilter = "ALL";
+  document.querySelectorAll("#recordRoleFilter .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentRecordFilter = btn.getAttribute("data-rfilter") || "ALL";
+      document.querySelectorAll("#recordRoleFilter .seg-btn").forEach(function (b) { b.classList.toggle("active", b === btn); });
+      renderLogbookRecords();
+    });
+  });
+
+  function renderLogbookRecords() {
+    var container = document.getElementById("logbookRecordsList"), summary = document.getElementById("recordsSummaryText");
+    var filtered = currentRecordFilter === "ALL" ? state.records : state.records.filter(function (r) { return r.role === currentRecordFilter; });
+    summary.textContent = filtered.length + " attendee" + (filtered.length === 1 ? "" : "s") + (currentRecordFilter === "ALL" ? " recorded on this terminal." : " (" + currentRecordFilter.toLowerCase() + ").");
+    if (!filtered.length) { container.innerHTML = '<div class="empty-note">No matching check-ins recorded yet. Scan a pass above to record attendance.</div>'; return; }
+    var groups = {};
+    filtered.forEach(function (r) { if (!groups[r.date]) groups[r.date] = []; groups[r.date].push(r); });
+    var html = "";
+    Object.keys(groups).sort().reverse().forEach(function (dateKey) {
+      html += '<div class="day-group"><div class="day-head"><span>' + dateKey + '</span><span>' + groups[dateKey].length + ' check-in(s)</span></div>';
+      groups[dateKey].forEach(function (item, idxInDay) {
+        var displayId = item.id === "VISITOR" ? "VISITOR" : maskIdValue(item.id);
+        var badgeCls = (item.status.indexOf("Unregistered") !== -1 || item.status.indexOf("Mismatch") !== -1) ? "badge-amber" : (item.role === "VISITOR" ? "badge-indigo" : "badge-sky");
+        var recKeyAttr = encodeURIComponent([item.date || "", item.time || "", item.role || "", item.id || "", item.name || "", item.status || ""].join("|"));
+        html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(formatFormalName(item.name)) + '</div><div class="log-meta">' + escapeHtml(item.role) + ' &middot; ' + escapeHtml(displayId) + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(item.time) + '</div><span class="badge ' + badgeCls + '">' + escapeHtml(item.status) + '</span> <button type="button" class="btn btn-danger btn-sm btn-del-rec" data-reckey="' + recKeyAttr + '" style="margin-left:4px;padding:3px 8px;font-size:0.65rem;">Delete</button></div></div>';
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+    container.querySelectorAll(".btn-del-rec").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var targetKey = decodeURIComponent(btn.getAttribute("data-reckey") || "");
+        if (!targetKey) return;
+        var removedItem = null;
+        state.records = state.records.filter(function (r) {
+          var k = [r.date || "", r.time || "", r.role || "", r.id || "", r.name || "", r.status || ""].join("|");
+          if (k === targetKey && !removedItem) {
+            removedItem = r;
+            return false;
+          }
+          return true;
+        });
+        var codeToSync = (removedItem && removedItem.terminalCode) || getActiveTerminalCode();
+        var syncMap = loadJSON(KEYS.TERM_SYNC, {});
+        if (codeToSync && Array.isArray(syncMap[codeToSync])) {
+          syncMap[codeToSync] = syncMap[codeToSync].filter(function (r) {
+            var k = [r.date || "", r.time || "", r.role || "", r.id || "", r.name || "", r.status || ""].join("|");
+            return k !== targetKey;
+          });
+          saveJSON(KEYS.TERM_SYNC, syncMap);
+        }
+        saveJSON(KEYS.RECORDS, state.records);
+        if (removedItem) {
+          deleteRecordFromCloud(removedItem, codeToSync);
+        }
+        renderLogbookRecords();
+      });
+    });
+  }
+
+  function csvCell(val) {
+    var s = String(val || "");
+    return (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function downloadCsv(csvText, fileName) {
+    var blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  document.getElementById("btnExportRecordsCsv").addEventListener("click", function () {
+    if (!state.records.length) return;
+    var lines = ["Date,Time,Full Name,Role,ID Number,Verification Status,Terminal"];
+    state.records.forEach(function (r) { lines.push([r.date, r.time, csvCell(formatFormalName(r.name)), csvCell(r.role), csvCell(r.id), csvCell(r.status), csvCell(r.terminal)].join(",")); });
+    downloadCsv(lines.join("\n"), "LogMe_Records_" + getDateStamp(new Date()) + ".csv");
+  });
+
+  var settingsModal = document.getElementById("settingsModal");
+  document.getElementById("btnSettings").addEventListener("click", function () { renderTerminalState(); settingsModal.classList.add("open"); });
+  document.getElementById("btnCloseSettings").addEventListener("click", function () { settingsModal.classList.remove("open"); });
+  settingsModal.addEventListener("click", function (e) { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
+  document.getElementById("btnSwitchModeModal").addEventListener("click", function () { settingsModal.classList.remove("open"); showScreen("home", false); });
+  document.getElementById("btnResetTerminalAuth").addEventListener("click", function () {
+    state.terminal = null; localStorage.removeItem(KEYS.TERMINAL); generateAndApplyTerminalCode(); renderTerminalState(); settingsModal.classList.remove("open");
+  });
+  document.getElementById("btnClearRegistry").addEventListener("click", function () {
+    state.registry = { students: {}, instructors: {} }; saveJSON(KEYS.REGISTRY, state.registry); updateRegistryStats(); settingsModal.classList.remove("open");
+  });
+  document.getElementById("btnClearLogs").addEventListener("click", function () {
+    var activeCode = getActiveTerminalCode();
+    state.records = [];
+    saveJSON(KEYS.RECORDS, state.records);
+    var syncMap = loadJSON(KEYS.TERM_SYNC, {});
+    if (activeCode && syncMap[activeCode]) {
+      delete syncMap[activeCode];
+      saveJSON(KEYS.TERM_SYNC, syncMap);
+    }
+    deleteAllCloudRecordsForTerminal(activeCode);
+    renderLogbookRecords();
+    settingsModal.classList.remove("open");
+  });
+
+  document.getElementById("btnClearEventAttendance").addEventListener("click", function () {
+    state.eventLogs = []; saveJSON(KEYS.EVENT_LOGS, state.eventLogs); renderEventHistory(); renderEventScannersForCurrentEvent();
+    showBanner(document.getElementById("eventScanBanner"), "alert-warn", "<b>Cleared:</b> Event attendance history has been cleared.");
+  });
+  document.getElementById("btnClearEventScanners").addEventListener("click", function () {
+    var curTitle = (document.getElementById("outEventTitle").textContent || "").trim().toLowerCase();
+    if (curTitle) {
+      state.eventLogs = state.eventLogs.filter(function (row) {
+        var rTitle = String(row.title || "").toLowerCase();
+        return !(rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1);
+      });
+    } else state.eventLogs = [];
+    saveJSON(KEYS.EVENT_LOGS, state.eventLogs); renderEventHistory(); renderEventScannersForCurrentEvent();
+  });
+  document.getElementById("btnClearRecordsAttendance").addEventListener("click", function () {
+    var activeCode = getActiveTerminalCode();
+    state.records = [];
+    saveJSON(KEYS.RECORDS, state.records);
+    var syncMap = loadJSON(KEYS.TERM_SYNC, {});
+    if (activeCode && syncMap[activeCode]) {
+      delete syncMap[activeCode];
+      saveJSON(KEYS.TERM_SYNC, syncMap);
+    }
+    deleteAllCloudRecordsForTerminal(activeCode);
+    renderLogbookRecords();
+    showBanner(document.getElementById("deskScanBanner"), "alert-warn", "<b>Cleared:</b> Terminal attendance records have been cleared locally and in cloud sync.");
+  });
+
+  var savedEventQr = loadJSON(KEYS.EVENT_QR, null);
+  if (savedEventQr && savedEventQr.title) {
+    document.getElementById("inpEventTitle").value = savedEventQr.title;
+    state.eventQrMode = savedEventQr.mode === "ROTATING" ? "ROTATING" : "STATIC";
+    emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === state.eventQrMode); });
+    document.getElementById("btnGenEventQr").click();
+  }
+
+  var inpCloudDbUrl = document.getElementById("inpCloudDbUrl");
+  var settingsCloudStatus = document.getElementById("settingsCloudStatus");
+  var defaultCloudUrl = "https://logme-7c219-default-rtdb.asia-southeast1.firebasedatabase.app";
+  var cloudDbUrl = loadJSON(KEYS.CLOUD_URL, defaultCloudUrl) || defaultCloudUrl;
+  var pendingCloudQueue = loadJSON("logme_pending_cloud_v1", []);
+
+  function sanitizeCloudBaseUrl(raw) {
+    var u = String(raw || "").trim().replace(/\/+$/, "");
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    return u;
+  }
+
+  function safeTerminalPathKey(codeVal) {
+    return encodeURIComponent(String(codeVal || "").trim() || "default");
+  }
+
+  function buildCloudRecordId(rec) {
+    return [rec.date || "", rec.time || "", rec.role || "", rec.id || "", (rec.name || "").toLowerCase(), rec.status || ""].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("r_" + Date.now());
+  }
+
+  function updateCloudStatusLabel(msg) {
+    if (!settingsCloudStatus) return;
+    if (msg) {
+      settingsCloudStatus.textContent = msg;
+      return;
+    }
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base) {
+      settingsCloudStatus.textContent = "Not Configured (Local Only)";
+    } else if (!navigator.onLine) {
+      settingsCloudStatus.textContent = "Queued Offline (" + pendingCloudQueue.length + " pending)";
+    } else {
+      settingsCloudStatus.textContent = "Connected (" + base.replace(/^https?:\/\//, "") + ")";
+    }
+  }
+
+  function flushPendingCloudQueue() {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base || !navigator.onLine || !pendingCloudQueue.length) return;
+    var queueCopy = pendingCloudQueue.slice();
+    pendingCloudQueue = [];
+    saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+    queueCopy.forEach(function (item) {
+      if (!item || !item.rec || !item.codeKey) return;
+      var recId = buildCloudRecordId(item.rec);
+      fetch(base + "/logme_terminals/" + safeTerminalPathKey(item.codeKey) + "/records/" + recId + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign({}, item.rec, { terminalCode: item.codeKey }))
+      }).then(function (r) {
+        if (!r.ok) {
+          pendingCloudQueue.push(item);
+          saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+          updateCloudStatusLabel("Cloud HTTP " + r.status + " (Check DB Rules)");
+        } else {
+          updateCloudStatusLabel("Synced");
+        }
+      }).catch(function () {
+        pendingCloudQueue.push(item);
+        saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      });
+    });
+  }
+
+  function pushRecordToCloud(rec, termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !rec) return;
+    if (!navigator.onLine) {
+      pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+      saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      updateCloudStatusLabel("Queued Offline (" + pendingCloudQueue.length + " pending)");
+      return;
+    }
+    var recId = buildCloudRecordId(rec);
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records/" + recId + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({}, rec, { terminalCode: codeKey }))
+    }).then(function (r) {
+      if (!r.ok) {
+        pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+        saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+        updateCloudStatusLabel("Cloud HTTP " + r.status + " (Check DB Rules)");
+      } else {
+        updateCloudStatusLabel("Synced");
+      }
+    }).catch(function () {
+      pendingCloudQueue.push({ rec: rec, codeKey: codeKey });
+      saveJSON("logme_pending_cloud_v1", pendingCloudQueue);
+      updateCloudStatusLabel("Queued Offline (Will Retry)");
+    });
+  }
+
+  function deleteRecordFromCloud(rec, termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || (rec && rec.terminalCode) || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !rec || !navigator.onLine) return;
+    var recId = buildCloudRecordId(rec);
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records/" + recId + ".json", {
+      method: "DELETE"
+    }).then(function (r) {
+      if (!r.ok) {
+        updateCloudStatusLabel("Cloud HTTP " + r.status + " (Delete Blocked)");
+      } else {
+        updateCloudStatusLabel("Synced");
+      }
+    }).catch(function () {
+      updateCloudStatusLabel("Offline / Unreachable");
+    });
+  }
+
+  function deleteAllCloudRecordsForTerminal(termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !navigator.onLine) return;
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records.json", {
+      method: "DELETE"
+    }).then(function (r) {
+      if (!r.ok) {
+        updateCloudStatusLabel("Cloud HTTP " + r.status + " (Delete Blocked)");
+      } else {
+        updateCloudStatusLabel("Cleared Cloud Records");
+      }
+    }).catch(function () {
+      updateCloudStatusLabel("Offline / Unreachable");
+    });
+  }
+
+  async function pullAndMergeCloudRecords(termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey) {
+      updateCloudStatusLabel();
+      return;
+    }
+    if (!navigator.onLine) {
+      updateCloudStatusLabel("Offline (Local Records Active)");
+      return;
+    }
+    flushPendingCloudQueue();
+    try {
+      var res = await fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records.json");
+      if (!res.ok) {
+        updateCloudStatusLabel("Cloud HTTP " + res.status + " (Check DB Rules)");
+        return;
+      }
+      var data = await res.json();
+      if (data && typeof data === "object") {
+        var cloudList = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
+        cloudList.forEach(function (item) {
+          if (item && typeof item === "object") {
+            state.records.unshift(Object.assign({}, item, { terminalCode: codeKey }));
+          }
+        });
+        syncRecordsByTerminalCode(codeKey);
+        renderLogbookRecords();
+      }
+      updateCloudStatusLabel("Synced");
+    } catch (e) {
+      updateCloudStatusLabel("Offline / Unreachable (Local Active)");
+    }
+  }
+
+  if (inpCloudDbUrl) {
+    inpCloudDbUrl.value = cloudDbUrl || "";
+  }
+  var btnSaveCloudUrl = document.getElementById("btnSaveCloudUrl");
+  if (btnSaveCloudUrl) {
+    btnSaveCloudUrl.addEventListener("click", function () {
+      cloudDbUrl = sanitizeCloudBaseUrl(inpCloudDbUrl ? inpCloudDbUrl.value : "");
+      if (inpCloudDbUrl) inpCloudDbUrl.value = cloudDbUrl;
+      saveJSON(KEYS.CLOUD_URL, cloudDbUrl);
+      updateCloudStatusLabel();
+      pullAndMergeCloudRecords(getActiveTerminalCode());
+    });
+  }
+  var btnClearCloudUrl = document.getElementById("btnClearCloudUrl");
+  if (btnClearCloudUrl) {
+    btnClearCloudUrl.addEventListener("click", function () {
+      cloudDbUrl = "";
+      if (inpCloudDbUrl) inpCloudDbUrl.value = "";
+      saveJSON(KEYS.CLOUD_URL, "");
+      updateCloudStatusLabel();
+    });
+  }
+  updateCloudStatusLabel();
+
+  if (state.lastMode === "verify" && state.terminal) { showScreen("verify", false); pullAndMergeCloudRecords(getActiveTerminalCode()); }
+  else if (state.lastMode === "entry" && state.profile) showScreen("entry", false);
+})();
+</script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+</body>
+</html>
