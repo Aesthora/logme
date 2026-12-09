@@ -56,9 +56,6 @@ button, input, select, textarea {
 
 button { cursor: pointer; border: none; background: none; }
 
-/* =========================================================
-   KEYFRAMES — SUBTLE & SMOOTH MOTION
-   ========================================================= */
 @keyframes bootCurtaFade {
   0%, 72% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -111,9 +108,6 @@ button { cursor: pointer; border: none; background: none; }
   100% { opacity: 1; transform: translateY(0); }
 }
 
-/* =========================================================
-   BOOT SPLASH — 100% SOLID OPAQUE #04060b (ZERO BLEED-THROUGH)
-   ========================================================= */
 #bootOverlay {
   position: fixed;
   inset: 0;
@@ -233,9 +227,6 @@ button { cursor: pointer; border: none; background: none; }
   position: relative;
 }
 
-/* =========================================================
-   TOP NAVIGATION BAR
-   ========================================================= */
 .topbar {
   position: sticky;
   top: 0;
@@ -256,6 +247,34 @@ button { cursor: pointer; border: none; background: none; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  transition: max-width 0.2s ease;
+}
+
+.container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 20px 16px calc(36px + env(safe-area-inset-bottom, 0px));
+  transition: max-width 0.2s ease;
+}
+
+body.pc-site .topbar-inner,
+body.pc-site .container {
+  max-width: 1120px;
+}
+
+@media (min-width: 900px) {
+  body.pc-site .role-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  body.pc-site #terminalWorkspace {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  body.pc-site #terminalWorkspace > .card {
+    margin-bottom: 0;
+  }
 }
 
 .brand-btn {
@@ -349,15 +368,6 @@ button { cursor: pointer; border: none; background: none; }
 
 .icon-btn:active { transform: scale(0.95); }
 
-/* =========================================================
-   LAYOUT & SCREENS
-   ========================================================= */
-.container {
-  max-width: 680px;
-  margin: 0 auto;
-  padding: 20px 16px calc(36px + env(safe-area-inset-bottom, 0px));
-}
-
 .screen { display: none; }
 .screen.active {
   display: block;
@@ -393,7 +403,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   animation: fadeSlideUp 0.48s 0.27s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* HOME / SELECT ROLE */
 .home-hero {
   text-align: center;
   padding: 18px 0 26px;
@@ -528,7 +537,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   }
 }
 
-/* SHARED CARDS, TABS, INPUTS, BUTTONS */
 .card {
   background: var(--card-soft);
   border: 1px solid var(--line);
@@ -677,9 +685,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   font-size: 0.76rem;
 }
 
-/* =========================================================
-   LIVE ROTATING QR PASS CARD
-   ========================================================= */
 .pass-card {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(10, 16, 32, 0.98));
   border: 1px solid var(--line-strong);
@@ -802,6 +807,42 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   image-rendering: pixelated;
 }
 
+.qr-fullscreen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(4, 6, 11, 0.98);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.qr-fullscreen-backdrop.open {
+  display: flex;
+  animation: screenSwitchIn 0.2s ease both;
+}
+
+.qr-fullscreen-box {
+  width: min(78vw, 380px);
+  height: min(78vw, 380px);
+  padding: 16px;
+  border-radius: 28px;
+  background: #ffffff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-fullscreen-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
 .totp-box {
   display: flex;
   align-items: center;
@@ -863,9 +904,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   color: var(--mut);
 }
 
-/* =========================================================
-   SCANNER VIEWPORT & BANNERS
-   ========================================================= */
 .scanner-box {
   position: relative;
   width: 100%;
@@ -934,9 +972,6 @@ body.ready #screenHome.active .role-card:nth-child(2) {
   color: #fecdd3;
 }
 
-/* =========================================================
-   RECORDS TABLE / DAY GROUPS & MASTERLIST CHIPS
-   ========================================================= */
 .row-between {
   display: flex;
   align-items: center;
@@ -1073,7 +1108,25 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   cursor: pointer;
 }
 
-/* MODAL */
+.code-pill-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(4, 6, 11, 0.85);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.code-readout {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--sky);
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1112,7 +1165,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 </head>
 <body class="booting">
 
-<!-- 100% OPAQUE SINGLE-LAYER BOOT SPLASH -->
 <div id="bootOverlay" aria-hidden="true">
   <div class="boot-stage">
     <i></i><i></i>
@@ -1131,7 +1183,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   <div class="boot-bar"><span></span></div>
 </div>
 
-<!-- TOP NAVIGATION -->
 <header class="topbar">
   <div class="topbar-inner">
     <div style="display:flex;align-items:center;gap:8px;">
@@ -1148,6 +1199,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <span>LogMe</span>
       </button>
       <button class="mode-pill" id="modeBadgeBtn" title="Change Mode">Select Role</button>
+      <button class="mode-pill" id="btnPcSiteToggle" title="Toggle PC Site Layout">PC Site: Off</button>
     </div>
     <div class="top-right">
       <span class="status-pill" id="netPill"><i></i><span id="netText">Offline Ready</span></span>
@@ -1162,9 +1214,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
 <main class="container">
 
-  <!-- =========================================================
-       SCREEN 1: SELECT ROLE
-       ========================================================= -->
   <section class="screen active" id="screenHome">
     <div class="home-hero">
       <div class="home-stage">
@@ -1213,16 +1262,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     </div>
   </section>
 
-  <!-- =========================================================
-       SCREEN 2: LOG ENTRY (MY QR PASS + SCAN EVENT QR)
-       ========================================================= -->
   <section class="screen" id="screenEntry">
     <div class="subtabs">
       <button class="subtab active" id="tabMyPass">My QR Pass</button>
       <button class="subtab" id="tabEventScan">Scan Event QR</button>
     </div>
 
-    <!-- SUB-VIEW A: MY QR PASS -->
     <div id="viewMyPass">
       <div class="card" id="passSetupCard">
         <h3 class="card-title">Create Your Live Pass</h3>
@@ -1293,26 +1338,31 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       </div>
     </div>
 
-    <!-- SUB-VIEW B: SCAN EVENT QR -->
     <div id="viewEventScan" style="display:none;">
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
           <div>
             <h3 class="card-title">Scan Event Attendance QR</h3>
-            <p class="card-sub" style="margin-bottom:0;">Point your camera at the organizer's projected event QR code.</p>
+            <p class="card-sub" style="margin-bottom:0;">Point your camera at the organizer's Event QR code or use an Event Code.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnToggleEventCam">Start Camera</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnToggleUseCode">Use Code</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnToggleEventCam">Start Camera</button>
+          </div>
         </div>
 
         <div class="scanner-box" id="eventCamBox">
           <video id="eventVideo" playsinline muted style="display:none;"></video>
           <div class="scan-reticle" id="eventReticle" style="display:none;"></div>
-          <div class="scan-placeholder" id="eventCamPlaceholder">Tap <b>Start Camera</b> to scan an Event QR code, or paste an event code below.</div>
+          <div class="scan-placeholder" id="eventCamPlaceholder">Tap <b>Start Camera</b> to scan an Event QR code, or tap <b>Use Code</b> to check in with a code.</div>
         </div>
 
-        <div style="display:flex;gap:8px;margin-top:10px;">
-          <input class="input" id="inpManualEventCode" type="text" placeholder="Paste Event QR payload (LOGME-EVENT|...)" />
-          <button type="button" class="btn btn-secondary btn-sm" id="btnSubmitManualEvent" style="white-space:nowrap;">Check In</button>
+        <div id="useCodePanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);">
+          <div class="field" style="margin-bottom:8px;">
+            <label for="inpUseEventCode">Event Attendance Code</label>
+            <input class="input" id="inpUseEventCode" type="text" placeholder="Enter Event Code" autocomplete="off" />
+          </div>
+          <button type="button" class="btn btn-secondary btn-full" id="btnApplyEventCode">Apply Event Code</button>
         </div>
 
         <div class="alert-banner" id="eventScanBanner"></div>
@@ -1331,21 +1381,17 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     </div>
   </section>
 
-  <!-- =========================================================
-       SCREEN 3: VERIFY & LOG (TERMINAL MODE)
-       ========================================================= -->
   <section class="screen" id="screenVerify">
 
-    <!-- TERMINAL AUTHORIZATION CARD -->
     <div class="card" id="terminalAuthCard">
-      <h3 class="card-title">Authorize Logbook Terminal</h3>
-      <p class="card-sub">Activate this device as an official verification desk using a single-use terminal setup code.</p>
+      <h3 class="card-title">Activate Logbook Terminal</h3>
+      <p class="card-sub">Generate a terminal code or enter one below to activate this device — no copy-paste required.</p>
 
-      <div style="padding:14px;border-radius:16px;background:rgba(4,6,11,0.78);border:1px solid var(--line);margin-bottom:12px;">
-        <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:var(--mut);">Single-Use Setup Code</div>
-        <div class="row-between" style="margin-top:4px;">
-          <span id="generatedSetupCode" style="font-family:monospace;font-size:1.25rem;font-weight:800;color:var(--sky);letter-spacing:0.06em;">LM-SETUP-0000</span>
-          <button type="button" class="btn btn-secondary btn-sm" id="btnRegenSetup">New Code</button>
+      <div class="field">
+        <label>Generated Terminal Code</label>
+        <div class="code-pill-box">
+          <span class="code-readout" id="generatedSetupCode">LM-TERM-0000</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnGenerateAndFillCode">Generate Code</button>
         </div>
       </div>
 
@@ -1355,23 +1401,21 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       </div>
 
       <div class="field">
-        <label for="inpSetupCode">Enter Setup Code Above to Activate</label>
-        <input class="input" id="inpSetupCode" type="text" placeholder="LM-SETUP-XXXX" />
+        <label for="inpSetupCode">Terminal Code</label>
+        <input class="input" id="inpSetupCode" type="text" placeholder="Enter or generate code" autocomplete="off" />
       </div>
 
       <div class="alert-banner alert-err" id="authErrBanner"></div>
       <button type="button" class="btn btn-primary btn-full" id="btnActivateTerminal">Activate Terminal</button>
     </div>
 
-    <!-- ACTIVE TERMINAL WORKSPACE -->
     <div id="terminalWorkspace" style="display:none;">
 
-      <!-- 1. LIVE PASS SCANNER -->
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
           <div>
             <h3 class="card-title" id="terminalHeaderLabel">Verify &amp; Log Scanner</h3>
-            <p class="card-sub" style="margin-bottom:0;">Scans 10-second rotating passes and logs exact check-in time.</p>
+            <p class="card-sub" style="margin-bottom:0;">Scans 10-second rotating QR passes and logs exact check-in time.</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" id="btnToggleDeskCam">Start Scanner</button>
         </div>
@@ -1379,17 +1423,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <div class="scanner-box">
           <video id="deskVideo" playsinline muted style="display:none;"></video>
           <div class="scan-reticle" id="deskReticle" style="display:none;"></div>
-          <div class="scan-placeholder" id="deskCamPlaceholder">Tap <b>Start Scanner</b> to scan incoming QR passes, or paste a pass string below.</div>
-        </div>
-
-        <div style="display:flex;gap:8px;margin-top:10px;">
-          <input class="input" id="inpManualPassPayload" type="text" placeholder="Paste pass payload (LOGME|v1|...)" />
-          <button type="button" class="btn btn-secondary btn-sm" id="btnVerifyManualPayload" style="white-space:nowrap;">Verify</button>
+          <div class="scan-placeholder" id="deskCamPlaceholder">Tap <b>Start Scanner</b> to scan incoming QR passes with your camera.</div>
         </div>
 
         <div class="alert-banner" id="deskScanBanner"></div>
 
-        <!-- QUICK MANUAL WALK-IN -->
         <details class="collapsible" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
           <summary>
             <span>+ Manual Walk-In Entry</span>
@@ -1414,7 +1452,38 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         </details>
       </div>
 
-      <!-- 2. EXCEL / CSV ID REGISTRY -->
+      <div class="card">
+        <div class="row-between" style="margin-bottom:4px;">
+          <h3 class="card-title" style="margin:0;">Generate Event QR Code</h3>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnFullscreenEventQr" style="display:none;">Fullscreen QR</button>
+        </div>
+        <p class="card-sub">Create a scannable QR code and short Event Code for attendees to scan or use.</p>
+
+        <div class="field">
+          <label for="inpEventTitle">Event / Session Name</label>
+          <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
+        </div>
+        <div class="seg-3" style="grid-template-columns:1fr 1fr;" id="eventModePicker">
+          <button type="button" class="seg-btn active" data-emode="STATIC">Static Event QR</button>
+          <button type="button" class="seg-btn" data-emode="ROTATING">10s Anti-Proxy</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-full" id="btnGenEventQr">Generate Event QR Code</button>
+
+        <div id="eventQrOutput" style="display:none;text-align:center;margin-top:16px;">
+          <div style="font-weight:800;font-size:1rem;color:var(--ice);" id="outEventTitle">Event</div>
+          <div style="font-size:0.76rem;color:var(--mut);margin-top:2px;" id="outEventSub">Static Event QR</div>
+          <div class="qr-frame" style="margin:14px auto;">
+            <canvas id="eventQrCanvas" width="220" height="220"></canvas>
+          </div>
+          <div class="totp-box" style="text-align:left;">
+            <div>
+              <div class="totp-label">Event Code</div>
+              <div class="totp-code" id="outEventCode">EVT-0000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="card">
         <div class="row-between">
           <div>
@@ -1448,36 +1517,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <div class="alert-banner" id="registryBanner"></div>
       </div>
 
-      <!-- 3. COLLAPSIBLE PROJECT EVENT ATTENDANCE QR -->
-      <div class="card">
-        <details class="collapsible">
-          <summary>
-            <span>Project Event Attendance QR</span>
-            <span style="font-size:0.75rem;color:var(--sky);font-weight:700;">Organizer QR</span>
-          </summary>
-          <div style="margin-top:12px;">
-            <div class="field">
-              <label for="inpEventTitle">Event / Session Name</label>
-              <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
-            </div>
-            <div class="seg-3" style="grid-template-columns:1fr 1fr;" id="eventModePicker">
-              <button type="button" class="seg-btn active" data-emode="STATIC">Static Event QR</button>
-              <button type="button" class="seg-btn" data-emode="ROTATING">10s Anti-Proxy</button>
-            </div>
-            <button type="button" class="btn btn-primary btn-full" id="btnGenEventQr">Display Event QR</button>
-
-            <div id="eventQrOutput" style="display:none;text-align:center;margin-top:16px;">
-              <div style="font-weight:800;font-size:1rem;color:var(--ice);" id="outEventTitle">Event</div>
-              <div style="font-size:0.76rem;color:var(--mut);margin-top:2px;" id="outEventSub">Static Event QR</div>
-              <div class="qr-frame" style="margin:14px auto;">
-                <canvas id="eventQrCanvas" width="220" height="220"></canvas>
-              </div>
-            </div>
-          </div>
-        </details>
-      </div>
-
-      <!-- 4. DAY-SEPARATED LOGBOOK RECORDS -->
       <div class="card">
         <div class="row-between">
           <div>
@@ -1498,7 +1537,15 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
 </main>
 
-<!-- SETTINGS MODAL -->
+<div class="qr-fullscreen-backdrop" id="fullscreenQrModal">
+  <div style="font-weight:800;font-size:1.25rem;color:var(--txt);text-align:center;" id="fsEventTitle">Event</div>
+  <div style="font-size:0.84rem;color:var(--sky);font-family:monospace;margin-top:4px;text-align:center;" id="fsEventCode">EVT-0000</div>
+  <div class="qr-fullscreen-box" style="margin:20px auto;">
+    <canvas id="fullscreenQrCanvas" width="360" height="360"></canvas>
+  </div>
+  <button type="button" class="btn btn-primary" id="btnCloseFullscreenQr">Exit Fullscreen</button>
+</div>
+
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal-card">
     <div class="row-between" style="margin-bottom:12px;">
@@ -1520,1583 +1567,3 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     </div>
   </div>
 </div>
-
-<script>
-(function () {
-  "use strict";
-
-  /* =========================================================
-     1. COORDINATED OPAQUE BOOT REVEAL (ZERO BLEED-THROUGH)
-     ========================================================= */
-  var bootEl = document.getElementById("bootOverlay");
-  var bootDismissed = false;
-
-  function finishBootSplash() {
-    if (bootDismissed) return;
-    bootDismissed = true;
-    if (bootEl) bootEl.classList.add("hidden");
-    document.body.classList.remove("booting");
-    document.body.classList.add("ready");
-  }
-
-  if (bootEl) {
-    bootEl.addEventListener("animationend", function (e) {
-      if (e.animationName === "bootCurtaFade") {
-        finishBootSplash();
-      }
-    });
-  }
-  setTimeout(finishBootSplash, 960);
-
-  /* =========================================================
-     2. FORMAL NAME FORMATTER (First Name M. Last Name, Title Case)
-     ========================================================= */
-  function formatFormalName(raw) {
-    var s = String(raw || "").trim().replace(/\s+/g, " ");
-    if (!s) return "";
-    // Convert "LAST, FIRST MI" into "FIRST MI LAST"
-    if (s.indexOf(",") !== -1) {
-      var commaParts = s.split(",");
-      var lastPart = commaParts[0].trim();
-      var firstPart = commaParts.slice(1).join(" ").trim();
-      if (firstPart && lastPart) {
-        s = firstPart + " " + lastPart;
-      }
-    }
-    var tokens = s.split(/\s+/);
-    var formatted = tokens.map(function (tok, idx) {
-      var clean = tok.replace(/\.+$/, "");
-      if (!clean) return "";
-      var lower = clean.toLowerCase();
-      if (lower === "jr" || lower === "sr") {
-        return lower.charAt(0).toUpperCase() + lower.slice(1) + ".";
-      }
-      if (/^(ii|iii|iv|v|vi)$/.test(lower)) {
-        return lower.toUpperCase();
-      }
-      if (clean.length === 1 && /^[a-zA-Z]$/.test(clean) && (idx > 0 || tok.slice(-1) === ".")) {
-        return clean.toUpperCase() + ".";
-      }
-      return clean.split("-").map(function (part) {
-        if (!part) return "";
-        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
-      }).join("-");
-    }).filter(Boolean);
-    return formatted.join(" ");
-  }
-
-  /* =========================================================
-     3. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
-     ========================================================= */
-  var QRGen = (function () {
-    var GF_EXP = new Array(512);
-    var GF_LOG = new Array(256);
-    (function initGF() {
-      var x = 1;
-      for (var i = 0; i < 255; i++) {
-        GF_EXP[i] = x;
-        GF_LOG[x] = i;
-        x <<= 1;
-        if (x & 0x100) x ^= 0x11d;
-      }
-      for (var j = 255; j < 512; j++) GF_EXP[j] = GF_EXP[j - 255];
-    })();
-
-    function gfMul(a, b) {
-      if (a === 0 || b === 0) return 0;
-      return GF_EXP[GF_LOG[a] + GF_LOG[b]];
-    }
-
-    function rsGeneratorPoly(deg) {
-      var poly = [1];
-      for (var i = 0; i < deg; i++) {
-        var next = new Array(poly.length + 1).fill(0);
-        var factor = GF_EXP[i];
-        for (var j = 0; j < poly.length; j++) {
-          next[j] ^= poly[j];
-          next[j + 1] ^= gfMul(poly[j], factor);
-        }
-        poly = next;
-      }
-      return poly;
-    }
-
-    function rsEncode(dataBytes, ecLen) {
-      var gen = rsGeneratorPoly(ecLen);
-      var res = dataBytes.slice();
-      for (var i = 0; i < ecLen; i++) res.push(0);
-      for (var k = 0; k < dataBytes.length; k++) {
-        var coef = res[k];
-        if (coef !== 0) {
-          for (var j = 1; j < gen.length; j++) {
-            res[k + j] ^= gfMul(gen[j], coef);
-          }
-        }
-      }
-      return res.slice(dataBytes.length);
-    }
-
-    var SPECS = [
-      [1, 21, 16, 10, 1, []],
-      [2, 25, 28, 16, 1, [6, 18]],
-      [3, 29, 44, 26, 1, [6, 22]],
-      [4, 33, 64, 18, 2, [6, 26]],
-      [5, 37, 86, 24, 2, [6, 30]],
-      [6, 41, 108, 16, 4, [6, 34]],
-      [7, 45, 124, 18, 4, [6, 22, 38]],
-      [8, 49, 154, 22, 4, [6, 24, 42]]
-    ];
-
-    function buildMatrix(text) {
-      var utf8 = unescape(encodeURIComponent(text));
-      var bytes = [];
-      for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i) & 0xff);
-
-      var spec = null;
-      for (var s = 0; s < SPECS.length; s++) {
-        if (bytes.length + 2 <= SPECS[s][2]) {
-          spec = SPECS[s];
-          break;
-        }
-      }
-      if (!spec) spec = SPECS[SPECS.length - 1];
-
-      var ver = spec[0];
-      var size = spec[1];
-      var totalData = spec[2];
-      var ecPerBlock = spec[3];
-      var numBlocks = spec[4];
-      var align = spec[5];
-
-      var bits = [];
-      function pushBits(val, len) {
-        for (var b = len - 1; b >= 0; b--) bits.push((val >>> b) & 1);
-      }
-      pushBits(4, 4);
-      pushBits(bytes.length, 8);
-      for (var bi = 0; bi < bytes.length; bi++) pushBits(bytes[bi], 8);
-      var maxBits = totalData * 8;
-      var termLen = Math.min(4, maxBits - bits.length);
-      pushBits(0, termLen);
-      while (bits.length % 8 !== 0) bits.push(0);
-
-      var dataCW = [];
-      for (var idx = 0; idx < bits.length; idx += 8) {
-        var byteVal = 0;
-        for (var k = 0; k < 8; k++) byteVal = (byteVal << 1) | bits[idx + k];
-        dataCW.push(byteVal);
-      }
-      var padToggle = 0;
-      while (dataCW.length < totalData) {
-        dataCW.push(padToggle === 0 ? 0xec : 0x11);
-        padToggle ^= 1;
-      }
-
-      var shortBlockLen = Math.floor(totalData / numBlocks);
-      var longBlocks = totalData % numBlocks;
-      var dataBlocks = [];
-      var ecBlocks = [];
-      var offset = 0;
-      for (var b = 0; b < numBlocks; b++) {
-        var len = shortBlockLen + (b >= numBlocks - longBlocks ? 1 : 0);
-        var blk = dataCW.slice(offset, offset + len);
-        offset += len;
-        dataBlocks.push(blk);
-        ecBlocks.push(rsEncode(blk, ecPerBlock));
-      }
-
-      var finalCW = [];
-      var maxDataLen = shortBlockLen + (longBlocks > 0 ? 1 : 0);
-      for (var c = 0; c < maxDataLen; c++) {
-        for (var b2 = 0; b2 < numBlocks; b2++) {
-          if (c < dataBlocks[b2].length) finalCW.push(dataBlocks[b2][c]);
-        }
-      }
-      for (var e = 0; e < ecPerBlock; e++) {
-        for (var b3 = 0; b3 < numBlocks; b3++) {
-          finalCW.push(ecBlocks[b3][e]);
-        }
-      }
-
-      var grid = Array.from({ length: size }, function () { return new Array(size).fill(null); });
-      var isFunc = Array.from({ length: size }, function () { return new Array(size).fill(false); });
-
-      function setFunc(r, c, val) {
-        if (r >= 0 && r < size && c >= 0 && c < size) {
-          grid[r][c] = val ? 1 : 0;
-          isFunc[r][c] = true;
-        }
-      }
-
-      function placeFinder(r0, c0) {
-        for (var dr = -1; dr <= 7; dr++) {
-          for (var dc = -1; dc <= 7; dc++) {
-            var dark = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
-              (dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
-               (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
-            setFunc(r0 + dr, c0 + dc, dark);
-          }
-        }
-      }
-
-      placeFinder(0, 0);
-      placeFinder(0, size - 7);
-      placeFinder(size - 7, 0);
-
-      if (align.length >= 2) {
-        for (var ai = 0; ai < align.length; ai++) {
-          for (var aj = 0; aj < align.length; aj++) {
-            var ar = align[ai], ac = align[aj];
-            if (isFunc[ar][ac]) continue;
-            for (var dr = -2; dr <= 2; dr++) {
-              for (var dc = -2; dc <= 2; dc++) {
-                var d = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
-                setFunc(ar + dr, ac + dc, d);
-              }
-            }
-          }
-        }
-      }
-
-      for (var t = 8; t < size - 8; t++) {
-        if (!isFunc[6][t]) setFunc(6, t, t % 2 === 0);
-        if (!isFunc[t][6]) setFunc(t, 6, t % 2 === 0);
-      }
-
-      setFunc(size - 8, 8, true);
-      for (var f = 0; f < 9; f++) {
-        if (!isFunc[8][f]) setFunc(8, f, false);
-        if (!isFunc[f][8]) setFunc(f, 8, false);
-      }
-      for (var f2 = 0; f2 < 8; f2++) {
-        if (!isFunc[8][size - 1 - f2]) setFunc(8, size - 1 - f2, false);
-        if (!isFunc[size - 1 - f2][8]) setFunc(size - 1 - f2, 8, false);
-      }
-
-      if (ver >= 7) {
-        var vBits = ver === 7 ? 0x07c94 : 0x085bc;
-        for (var vi = 0; vi < 18; vi++) {
-          var bit = ((vBits >>> vi) & 1) === 1;
-          var r = Math.floor(vi / 3);
-          var c = size - 11 + (vi % 3);
-          setFunc(r, c, bit);
-          setFunc(c, r, bit);
-        }
-      }
-
-      var bitIdx = 0;
-      var totalBits = finalCW.length * 8;
-      var dirUp = true;
-      for (var col = size - 1; col > 0; col -= 2) {
-        if (col === 6) col--;
-        for (var step = 0; step < size; step++) {
-          var row = dirUp ? (size - 1 - step) : step;
-          for (var dx = 0; dx < 2; dx++) {
-            var cc = col - dx;
-            if (!isFunc[row][cc]) {
-              var bitVal = 0;
-              if (bitIdx < totalBits) {
-                bitVal = (finalCW[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
-                bitIdx++;
-              }
-              if ((row + cc) % 2 === 0) bitVal ^= 1;
-              grid[row][cc] = bitVal;
-            }
-          }
-        }
-        dirUp = !dirUp;
-      }
-
-      var fmt = 0x5412;
-      for (var i2 = 0; i2 < 15; i2++) {
-        var fBit = (fmt >>> i2) & 1;
-        if (i2 < 6) grid[8][i2] = fBit;
-        else if (i2 < 8) grid[8][i2 + 1] = fBit;
-        else grid[8][size - 15 + i2] = fBit;
-
-        if (i2 < 8) grid[size - 1 - i2][8] = fBit;
-        else if (i2 < 9) grid[15 - i2][8] = fBit;
-        else grid[14 - i2][8] = fBit;
-      }
-
-      return grid;
-    }
-
-    function renderToCanvas(canvas, text) {
-      var grid = buildMatrix(text);
-      var size = grid.length;
-      var quiet = 16;
-      var totalPx = canvas.width;
-      var drawable = totalPx - quiet * 2;
-      var scale = Math.max(2, Math.floor(drawable / size));
-      var qrPx = scale * size;
-      var offset = Math.floor((totalPx - qrPx) / 2);
-
-      var ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, totalPx, totalPx);
-      ctx.fillStyle = "#04060b";
-
-      for (var r = 0; r < size; r++) {
-        for (var c = 0; c < size; c++) {
-          if (grid[r][c] === 1) {
-            ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
-          }
-        }
-      }
-    }
-
-    return { renderToCanvas: renderToCanvas };
-  })();
-
-  /* =========================================================
-     4. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
-     ========================================================= */
-  function parseCsvText(text) {
-    var rows = [];
-    var row = [];
-    var cell = "";
-    var inQuotes = false;
-    for (var i = 0; i < text.length; i++) {
-      var ch = text[i];
-      var next = text[i + 1];
-      if (inQuotes) {
-        if (ch === '"' && next === '"') {
-          cell += '"';
-          i++;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          cell += ch;
-        }
-      } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ",") {
-          row.push(cell.trim());
-          cell = "";
-        } else if (ch === "\r" && next === "\n") {
-          row.push(cell.trim());
-          rows.push(row);
-          row = [];
-          cell = "";
-          i++;
-        } else if (ch === "\n" || ch === "\r") {
-          row.push(cell.trim());
-          rows.push(row);
-          row = [];
-          cell = "";
-        } else {
-          cell += ch;
-        }
-      }
-    }
-    if (cell.length > 0 || row.length > 0) {
-      row.push(cell.trim());
-      rows.push(row);
-    }
-    return rows;
-  }
-
-  function colLettersToIndex(letters) {
-    var col = 0;
-    for (var i = 0; i < letters.length; i++) {
-      col = col * 26 + (letters.charCodeAt(i) - 64);
-    }
-    return col - 1;
-  }
-
-  async function extractXlsxSheets(arrayBuffer) {
-    var view = new DataView(arrayBuffer);
-    var u8 = new Uint8Array(arrayBuffer);
-    var entries = {};
-    var pos = 0;
-
-    var eocdOffset = -1;
-    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
-      if (view.getUint32(i, true) === 0x06054b50) {
-        eocdOffset = i;
-        break;
-      }
-    }
-    if (eocdOffset === -1) throw new Error("Invalid .xlsx archive");
-
-    var cdOffset = view.getUint32(eocdOffset + 16, true);
-    var totalEntries = view.getUint16(eocdOffset + 10, true);
-    pos = cdOffset;
-
-    for (var e = 0; e < totalEntries; e++) {
-      if (view.getUint32(pos, true) !== 0x02014b50) break;
-      var compMethod = view.getUint16(pos + 10, true);
-      var compSize = view.getUint32(pos + 20, true);
-      var nameLen = view.getUint16(pos + 28, true);
-      var extraLen = view.getUint16(pos + 30, true);
-      var commentLen = view.getUint16(pos + 32, true);
-      var localHeaderOffset = view.getUint32(pos + 42, true);
-      var fileName = new TextDecoder().decode(u8.slice(pos + 46, pos + 46 + nameLen));
-      pos += 46 + nameLen + extraLen + commentLen;
-
-      var lhNameLen = view.getUint16(localHeaderOffset + 26, true);
-      var lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
-      var dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
-      var compSlice = u8.slice(dataStart, dataStart + compSize);
-
-      if (fileName.endsWith(".xml")) {
-        var xmlBytes;
-        if (compMethod === 0) {
-          xmlBytes = compSlice;
-        } else if (compMethod === 8 && typeof DecompressionStream !== "undefined") {
-          var ds = new DecompressionStream("deflate-raw");
-          var writer = ds.writable.getWriter();
-          writer.write(compSlice);
-          writer.close();
-          var buf = await new Response(ds.readable).arrayBuffer();
-          xmlBytes = new Uint8Array(buf);
-        } else {
-          throw new Error("Deflate decompression unavailable on this browser.");
-        }
-        entries[fileName] = new TextDecoder("utf-8").decode(xmlBytes);
-      }
-    }
-
-    var parser = new DOMParser();
-    var sharedStrings = [];
-    if (entries["xl/sharedStrings.xml"]) {
-      var ssDoc = parser.parseFromString(entries["xl/sharedStrings.xml"], "application/xml");
-      var siNodes = ssDoc.getElementsByTagName("si");
-      for (var s = 0; s < siNodes.length; s++) {
-        var tNodes = siNodes[s].getElementsByTagName("t");
-        var txt = "";
-        for (var t = 0; t < tNodes.length; t++) txt += tNodes[t].textContent || "";
-        sharedStrings.push(txt.trim());
-      }
-    }
-
-    var allSheets = [];
-    var sheetKeys = Object.keys(entries).filter(function (k) {
-      return /^xl\/worksheets\/sheet\d+\.xml$/i.test(k);
-    }).sort();
-
-    for (var sk = 0; sk < sheetKeys.length; sk++) {
-      var sDoc = parser.parseFromString(entries[sheetKeys[sk]], "application/xml");
-      var rowNodes = sDoc.getElementsByTagName("row");
-      var matrix = [];
-      for (var r = 0; r < rowNodes.length; r++) {
-        var cNodes = rowNodes[r].getElementsByTagName("c");
-        var sparseRow = [];
-        for (var c = 0; c < cNodes.length; c++) {
-          var ref = cNodes[c].getAttribute("r") || "";
-          var match = /^([A-Z]+)(\d+)$/i.exec(ref);
-          var colIdx = match ? colLettersToIndex(match[1].toUpperCase()) : c;
-          var cellType = cNodes[c].getAttribute("t") || "";
-          var val = "";
-          if (cellType === "inlineStr") {
-            var isNodes = cNodes[c].getElementsByTagName("t");
-            for (var it = 0; it < isNodes.length; it++) val += isNodes[it].textContent || "";
-          } else {
-            var vNode = cNodes[c].getElementsByTagName("v")[0];
-            var raw = vNode ? (vNode.textContent || "") : "";
-            if (cellType === "s") {
-              val = sharedStrings[parseInt(raw, 10)] || "";
-            } else {
-              val = raw;
-            }
-          }
-          sparseRow[colIdx] = String(val).trim();
-        }
-        for (var fill = 0; fill < sparseRow.length; fill++) {
-          if (typeof sparseRow[fill] === "undefined") sparseRow[fill] = "";
-        }
-        matrix.push(sparseRow);
-      }
-      allSheets.push(matrix);
-    }
-
-    return allSheets;
-  }
-
-  function normalizeId(raw) {
-    return String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
-  }
-
-  function extractPairsFromMatrix(matrix, forcedRole) {
-    var students = {};
-    var instructors = {};
-    if (!matrix || !matrix.length) return { students: students, instructors: instructors };
-
-    var blockDefs = [];
-    for (var r = 0; r < Math.min(8, matrix.length); r++) {
-      var row = matrix[r] || [];
-      for (var c = 0; c < row.length; c++) {
-        var cell = (row[c] || "").toLowerCase();
-        if (cell.indexOf("student") !== -1 && cell.indexOf("id") === -1) {
-          blockDefs.push({ role: "STUDENT", startCol: c, headerRow: r });
-        } else if ((cell.indexOf("instructor") !== -1 || cell.indexOf("faculty") !== -1 || cell.indexOf("staff") !== -1) && cell.indexOf("id") === -1) {
-          blockDefs.push({ role: "INSTRUCTOR", startCol: c, headerRow: r });
-        }
-      }
-    }
-
-    if (blockDefs.length >= 2 && !forcedRole) {
-      for (var b = 0; b < blockDefs.length; b++) {
-        var bd = blockDefs[b];
-        var idCol = bd.startCol;
-        var nameCol = bd.startCol + 1;
-        var startRow = bd.headerRow + 1;
-
-        var subRow = matrix[startRow] || [];
-        var c0 = (subRow[idCol] || "").toLowerCase();
-        var c1 = (subRow[nameCol] || "").toLowerCase();
-        if (c0.indexOf("id") !== -1 || c1.indexOf("name") !== -1) {
-          startRow++;
-        }
-
-        for (var rr = startRow; rr < matrix.length; rr++) {
-          var rData = matrix[rr] || [];
-          var idVal = normalizeId(rData[idCol]);
-          var nameVal = formatFormalName(rData[nameCol]);
-          if (!idVal && !nameVal) continue;
-          if (/^(id|student\s*id|instructor\s*id|no\.?)$/i.test(idVal)) continue;
-          if (idVal) {
-            if (bd.role === "INSTRUCTOR") instructors[idVal] = nameVal || "Instructor";
-            else students[idVal] = nameVal || "Student";
-          }
-        }
-      }
-      return { students: students, instructors: instructors };
-    }
-
-    var idColIdx = 0;
-    var nameColIdx = 1;
-    var roleColIdx = -1;
-    var dataStart = 0;
-
-    for (var hr = 0; hr < Math.min(5, matrix.length); hr++) {
-      var hRow = matrix[hr] || [];
-      var foundHeader = false;
-      for (var hc = 0; hc < hRow.length; hc++) {
-        var hVal = (hRow[hc] || "").toLowerCase();
-        if (/^(id|student\s*id|id\s*number|emp\s*id|instructor\s*id)$/.test(hVal)) {
-          idColIdx = hc;
-          foundHeader = true;
-        } else if (/^(name|full\s*name|student\s*name|instructor\s*name)$/.test(hVal)) {
-          nameColIdx = hc;
-          foundHeader = true;
-        } else if (/^(role|type|category)$/.test(hVal)) {
-          roleColIdx = hc;
-          foundHeader = true;
-        }
-      }
-      if (foundHeader) {
-        dataStart = hr + 1;
-        break;
-      }
-    }
-
-    for (var i = dataStart; i < matrix.length; i++) {
-      var rItem = matrix[i] || [];
-      var rawId = normalizeId(rItem[idColIdx]);
-      var rawName = formatFormalName(rItem[nameColIdx]);
-      if (!rawId) continue;
-      if (/^(students?|instructors?|id|name)$/i.test(rawId)) continue;
-
-      var targetRole = forcedRole || "STUDENT";
-      if (!forcedRole && roleColIdx >= 0) {
-        var rTxt = (rItem[roleColIdx] || "").toLowerCase();
-        if (rTxt.indexOf("inst") !== -1 || rTxt.indexOf("staff") !== -1 || rTxt.indexOf("fac") !== -1) {
-          targetRole = "INSTRUCTOR";
-        }
-      }
-
-      if (targetRole === "INSTRUCTOR") instructors[rawId] = rawName || "Instructor";
-      else students[rawId] = rawName || "Student";
-    }
-
-    return { students: students, instructors: instructors };
-  }
-
-  /* =========================================================
-     5. APPLICATION STATE & STORAGE
-     ========================================================= */
-  var KEYS = {
-    PROFILE: "logme_profile_v1",
-    EVENT_LOGS: "logme_event_logs_v1",
-    TERMINAL: "logme_terminal_auth_v1",
-    REGISTRY: "logme_terminal_registry_v1",
-    RECORDS: "logme_terminal_records_v1",
-    POLICY: "logme_terminal_policy_v1",
-    MASK: "logme_terminal_mask_v1"
-  };
-
-  function loadJSON(key, fallback) {
-    try {
-      var raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  }
-
-  function saveJSON(key, val) {
-    try {
-      localStorage.setItem(key, JSON.stringify(val));
-    } catch (e) {}
-  }
-
-  var loadedProfile = loadJSON(KEYS.PROFILE, null);
-  if (loadedProfile && loadedProfile.name) {
-    loadedProfile.name = formatFormalName(loadedProfile.name);
-  }
-
-  var state = {
-    selectedRole: "STUDENT",
-    walkinRole: "STUDENT",
-    eventQrMode: "STATIC",
-    profile: loadedProfile,
-    eventLogs: loadJSON(KEYS.EVENT_LOGS, []),
-    terminal: loadJSON(KEYS.TERMINAL, null),
-    registry: loadJSON(KEYS.REGISTRY, { students: {}, instructors: {} }),
-    records: loadJSON(KEYS.RECORDS, []),
-    strictBlock: loadJSON(KEYS.POLICY, true),
-    maskIds: loadJSON(KEYS.MASK, true),
-    lastQrWindow: -1,
-    lastEventQrWindow: -1,
-    recentScanCache: {}
-  };
-
-  /* =========================================================
-     6. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
-     ========================================================= */
-  function computeHashInt(str) {
-    var h1 = 0x811c9dc5;
-    var h2 = 0x1b873593;
-    for (var i = 0; i < str.length; i++) {
-      var c = str.charCodeAt(i);
-      h1 ^= c;
-      h1 = Math.imul(h1, 0x01000193);
-      h2 ^= (c + i);
-      h2 = Math.imul(h2, 0x85ebca6b);
-    }
-    return ((h1 >>> 0) ^ (h2 >>> 0)) >>> 0;
-  }
-
-  function makeChecksum(baseStr) {
-    return computeHashInt("LOGME_SALT_2026|" + baseStr).toString(36).toUpperCase().padStart(6, "0").slice(0, 6);
-  }
-
-  function makeTotpCode(baseStr) {
-    var num = computeHashInt("TOTP|" + baseStr) % 1000000;
-    var padded = String(num).padStart(6, "0");
-    return padded.slice(0, 3) + " " + padded.slice(3, 6);
-  }
-
-  function getDateStamp(d) {
-    var y = d.getFullYear();
-    var m = String(d.getMonth() + 1).padStart(2, "0");
-    var day = String(d.getDate()).padStart(2, "0");
-    return y + "-" + m + "-" + day;
-  }
-
-  function getTimeStamp(d) {
-    var hrs = d.getHours();
-    var mins = String(d.getMinutes()).padStart(2, "0");
-    var secs = String(d.getSeconds()).padStart(2, "0");
-    var ampm = hrs >= 12 ? "PM" : "AM";
-    var h12 = hrs % 12;
-    if (h12 === 0) h12 = 12;
-    return String(h12).padStart(2, "0") + ":" + mins + ":" + secs + " " + ampm;
-  }
-
-  function get24Clock(d) {
-    return String(d.getHours()).padStart(2, "0") + ":" +
-      String(d.getMinutes()).padStart(2, "0") + ":" +
-      String(d.getSeconds()).padStart(2, "0");
-  }
-
-  function maskIdValue(idVal) {
-    if (!idVal || idVal === "VISITOR") return idVal || "VISITOR";
-    if (!state.maskIds) return idVal;
-    if (idVal.length <= 4) return "****";
-    return idVal.slice(0, 4) + "****" + idVal.slice(-2);
-  }
-
-  function getInitials(name) {
-    var parts = String(name || "").replace(/,/g, " ").trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return "--";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-
-  /* =========================================================
-     7. NAVIGATION & NETWORK STATUS
-     ========================================================= */
-  var screenHome = document.getElementById("screenHome");
-  var screenEntry = document.getElementById("screenEntry");
-  var screenVerify = document.getElementById("screenVerify");
-  var modeBadgeBtn = document.getElementById("modeBadgeBtn");
-
-  function showScreen(name) {
-    screenHome.classList.remove("active");
-    screenEntry.classList.remove("active");
-    screenVerify.classList.remove("active");
-
-    if (name === "entry") {
-      screenEntry.classList.add("active");
-      modeBadgeBtn.textContent = "Log Entry";
-      stopScanner("desk");
-      renderMyPass();
-      renderEventHistory();
-    } else if (name === "verify") {
-      screenVerify.classList.add("active");
-      modeBadgeBtn.textContent = "Verify & Log";
-      stopScanner("event");
-      renderTerminalState();
-    } else {
-      screenHome.classList.add("active");
-      modeBadgeBtn.textContent = "Select Role";
-      stopScanner("event");
-      stopScanner("desk");
-    }
-  }
-
-  document.getElementById("btnHomeLogo").addEventListener("click", function () { showScreen("home"); });
-  modeBadgeBtn.addEventListener("click", function () { showScreen("home"); });
-  document.getElementById("goEntryBtn").addEventListener("click", function () { showScreen("entry"); });
-  document.getElementById("goVerifyBtn").addEventListener("click", function () { showScreen("verify"); });
-
-  function updateNetPill() {
-    var pill = document.getElementById("netPill");
-    var txt = document.getElementById("netText");
-    if (navigator.onLine) {
-      pill.classList.remove("offline");
-      txt.textContent = "Offline Ready";
-    } else {
-      pill.classList.add("offline");
-      txt.textContent = "Offline Mode";
-    }
-  }
-  window.addEventListener("online", updateNetPill);
-  window.addEventListener("offline", updateNetPill);
-  updateNetPill();
-
-  /* =========================================================
-     8. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
-     ========================================================= */
-  var tabMyPass = document.getElementById("tabMyPass");
-  var tabEventScan = document.getElementById("tabEventScan");
-  var viewMyPass = document.getElementById("viewMyPass");
-  var viewEventScan = document.getElementById("viewEventScan");
-
-  tabMyPass.addEventListener("click", function () {
-    tabMyPass.classList.add("active");
-    tabEventScan.classList.remove("active");
-    viewMyPass.style.display = "block";
-    viewEventScan.style.display = "none";
-    stopScanner("event");
-  });
-
-  tabEventScan.addEventListener("click", function () {
-    tabEventScan.classList.add("active");
-    tabMyPass.classList.remove("active");
-    viewEventScan.style.display = "block";
-    viewMyPass.style.display = "none";
-    renderEventHistory();
-  });
-
-  var roleBtns = document.querySelectorAll("#rolePicker .seg-btn");
-  var idFieldWrap = document.getElementById("idFieldWrap");
-  var lblMemberId = document.getElementById("lblMemberId");
-  var inpMemberId = document.getElementById("inpMemberId");
-  var inpFullName = document.getElementById("inpFullName");
-  var inpWalkinName = document.getElementById("inpWalkinName");
-
-  inpFullName.addEventListener("blur", function () {
-    if (inpFullName.value.trim()) {
-      inpFullName.value = formatFormalName(inpFullName.value);
-    }
-  });
-
-  inpWalkinName.addEventListener("blur", function () {
-    if (inpWalkinName.value.trim()) {
-      inpWalkinName.value = formatFormalName(inpWalkinName.value);
-    }
-  });
-
-  function selectPassRole(role) {
-    state.selectedRole = role;
-    roleBtns.forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-role") === role);
-    });
-    if (role === "VISITOR") {
-      idFieldWrap.style.display = "none";
-    } else {
-      idFieldWrap.style.display = "block";
-      lblMemberId.textContent = role === "INSTRUCTOR" ? "Instructor / Staff ID Number" : "Student ID Number";
-      inpMemberId.placeholder = "";
-    }
-  }
-
-  roleBtns.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      selectPassRole(btn.getAttribute("data-role"));
-    });
-  });
-
-  document.getElementById("btnGenPass").addEventListener("click", function () {
-    var name = formatFormalName(inpFullName.value);
-    inpFullName.value = name;
-    var idVal = normalizeId(inpMemberId.value);
-    var errBox = document.getElementById("passFormErr");
-    errBox.classList.remove("show");
-
-    if (!name) {
-      errBox.textContent = "Please enter your full name.";
-      errBox.classList.add("show");
-      return;
-    }
-    if (state.selectedRole !== "VISITOR" && !idVal) {
-      errBox.textContent = "Please enter your ID number.";
-      errBox.classList.add("show");
-      return;
-    }
-
-    state.profile = {
-      role: state.selectedRole,
-      name: name,
-      id: state.selectedRole === "VISITOR" ? "VISITOR" : idVal
-    };
-    saveJSON(KEYS.PROFILE, state.profile);
-    state.lastQrWindow = -1;
-    renderMyPass();
-  });
-
-  document.getElementById("btnEditPass").addEventListener("click", function () {
-    document.getElementById("passSetupCard").style.display = "block";
-    document.getElementById("passDisplayCard").style.display = "none";
-    if (state.profile) {
-      selectPassRole(state.profile.role);
-      inpFullName.value = formatFormalName(state.profile.name);
-      inpMemberId.value = state.profile.id === "VISITOR" ? "" : state.profile.id;
-    }
-  });
-
-  function renderMyPass() {
-    var setupCard = document.getElementById("passSetupCard");
-    var dispCard = document.getElementById("passDisplayCard");
-    if (!state.profile) {
-      setupCard.style.display = "block";
-      dispCard.style.display = "none";
-      return;
-    }
-
-    state.profile.name = formatFormalName(state.profile.name);
-    setupCard.style.display = "none";
-    dispCard.style.display = "block";
-
-    var roleLabel = state.profile.role === "INSTRUCTOR" ? "INSTRUCTOR / STAFF" : state.profile.role;
-    document.getElementById("dispRoleBadge").textContent = roleLabel;
-    document.getElementById("dispInitials").textContent = getInitials(state.profile.name);
-    document.getElementById("dispName").textContent = state.profile.name;
-    document.getElementById("dispMemberTag").textContent = state.profile.role === "VISITOR" ? "GUEST" : "MEMBER";
-
-    if (state.profile.role === "VISITOR") {
-      document.getElementById("dispIdLine").textContent = "Temporary Visitor Pass";
-    } else if (state.profile.role === "INSTRUCTOR") {
-      document.getElementById("dispIdLine").textContent = "Staff ID: " + state.profile.id;
-    } else {
-      document.getElementById("dispIdLine").textContent = "Student ID: " + state.profile.id;
-    }
-  }
-
-  /* 60FPS ANIMATION LOOP FOR 10-SECOND QR ROTATION & RING */
-  var CIRCUMFERENCE = 2 * Math.PI * 21;
-  var ringArc = document.getElementById("ringArc");
-  var ringSecText = document.getElementById("ringSecText");
-  var dispClock = document.getElementById("dispClock");
-  var dispTotpCode = document.getElementById("dispTotpCode");
-  var qrCanvas = document.getElementById("qrCanvas");
-  var qrFrameBox = document.getElementById("qrFrameBox");
-  var eventQrCanvas = document.getElementById("eventQrCanvas");
-
-  function tickLoop() {
-    var nowMs = Date.now();
-    var nowDate = new Date(nowMs);
-    var win = Math.floor(nowMs / 10000);
-    var elapsedInWin = (nowMs % 10000) / 1000;
-    var remaining = Math.max(0, 10 - elapsedInWin);
-
-    if (dispClock) dispClock.textContent = get24Clock(nowDate);
-
-    if (state.profile && document.getElementById("passDisplayCard").style.display !== "none") {
-      var fraction = remaining / 10;
-      ringArc.style.strokeDashoffset = String(CIRCUMFERENCE * (1 - fraction));
-      ringArc.style.stroke = remaining <= 3.0 ? "#f59e0b" : "#38bdf8";
-      ringSecText.textContent = remaining.toFixed(1) + "s";
-
-      if (win !== state.lastQrWindow) {
-        state.lastQrWindow = win;
-        var formalName = formatFormalName(state.profile.name);
-        var base = win + "|" + state.profile.role + "|" + formalName + "|" + state.profile.id;
-        var csum = makeChecksum(base);
-        var payload = "LOGME|v1|" + base + "|" + csum;
-        dispTotpCode.textContent = makeTotpCode(base);
-        QRGen.renderToCanvas(qrCanvas, payload);
-        if (qrFrameBox) {
-          qrFrameBox.classList.add("pulse-refresh");
-          setTimeout(function () { qrFrameBox.classList.remove("pulse-refresh"); }, 180);
-        }
-      }
-    }
-
-    var eventOut = document.getElementById("eventQrOutput");
-    if (eventOut && eventOut.style.display !== "none" && state.eventQrMode === "ROTATING") {
-      if (win !== state.lastEventQrWindow) {
-        state.lastEventQrWindow = win;
-        var eTitle = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
-        var eBase = "ROT|" + win + "|" + eTitle;
-        var ePayload = "LOGME-EVENT|v1|" + eBase + "|" + makeChecksum(eBase);
-        QRGen.renderToCanvas(eventQrCanvas, ePayload);
-      }
-    }
-
-    requestAnimationFrame(tickLoop);
-  }
-  requestAnimationFrame(tickLoop);
-
-  /* =========================================================
-     9. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
-     ========================================================= */
-  var activeStreams = { event: null, desk: null };
-  var activeTimers = { event: null, desk: null };
-
-  function stopScanner(kind) {
-    if (activeTimers[kind]) {
-      clearInterval(activeTimers[kind]);
-      activeTimers[kind] = null;
-    }
-    if (activeStreams[kind]) {
-      activeStreams[kind].getTracks().forEach(function (t) { t.stop(); });
-      activeStreams[kind] = null;
-    }
-    var vid = document.getElementById(kind === "event" ? "eventVideo" : "deskVideo");
-    var ret = document.getElementById(kind === "event" ? "eventReticle" : "deskReticle");
-    var ph = document.getElementById(kind === "event" ? "eventCamPlaceholder" : "deskCamPlaceholder");
-    var btn = document.getElementById(kind === "event" ? "btnToggleEventCam" : "btnToggleDeskCam");
-    if (vid) vid.style.display = "none";
-    if (ret) ret.style.display = "none";
-    if (ph) ph.style.display = "block";
-    if (btn) btn.textContent = kind === "event" ? "Start Camera" : "Start Scanner";
-  }
-
-  async function startScanner(kind, onDecode) {
-    if (activeStreams[kind]) {
-      stopScanner(kind);
-      return;
-    }
-    var vid = document.getElementById(kind === "event" ? "eventVideo" : "deskVideo");
-    var ret = document.getElementById(kind === "event" ? "eventReticle" : "deskReticle");
-    var ph = document.getElementById(kind === "event" ? "eventCamPlaceholder" : "deskCamPlaceholder");
-    var btn = document.getElementById(kind === "event" ? "btnToggleEventCam" : "btnToggleDeskCam");
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      ph.textContent = "Camera API unavailable here. Paste the QR payload in the box below.";
-      return;
-    }
-
-    try {
-      var stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false
-      });
-      activeStreams[kind] = stream;
-      vid.srcObject = stream;
-      await vid.play();
-      vid.style.display = "block";
-      ret.style.display = "block";
-      ph.style.display = "none";
-      btn.textContent = "Stop Camera";
-
-      if ("BarcodeDetector" in window) {
-        var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        activeTimers[kind] = setInterval(async function () {
-          if (vid.readyState < 2) return;
-          try {
-            var codes = await detector.detect(vid);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              onDecode(codes[0].rawValue.trim());
-            }
-          } catch (e) {}
-        }, 320);
-      } else {
-        ph.style.display = "block";
-        ph.style.position = "absolute";
-        ph.style.bottom = "8px";
-        ph.style.background = "rgba(4,6,11,0.82)";
-        ph.style.padding = "6px 10px";
-        ph.style.borderRadius = "10px";
-        ph.textContent = "Live preview active. Use manual paste below if device lacks native QR decoder.";
-      }
-    } catch (err) {
-      ph.textContent = "Camera permission blocked or unavailable. Use the manual payload input below.";
-    }
-  }
-
-  /* =========================================================
-     10. EVENT QR CHECK-IN (ATTENDEE SIDE)
-     ========================================================= */
-  function showBanner(el, type, html) {
-    el.className = "alert-banner " + type;
-    void el.offsetWidth;
-    el.classList.add("show");
-    el.innerHTML = html;
-  }
-
-  function processEventQrPayload(raw) {
-    var banner = document.getElementById("eventScanBanner");
-    var parts = String(raw || "").trim().split("|");
-    if (parts[0] !== "LOGME-EVENT" || parts[1] !== "v1") {
-      showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a recognized LogMe Event QR code.");
-      return;
-    }
-
-    var mode = parts[2];
-    var title = "";
-    if (mode === "STATIC" && parts.length === 5) {
-      title = parts[3];
-      if (makeChecksum("STATIC|" + title) !== parts[4]) {
-        showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Event QR checksum failed.");
-        return;
-      }
-    } else if (mode === "ROT" && parts.length === 6) {
-      var win = parseInt(parts[3], 10);
-      title = parts[4];
-      if (makeChecksum("ROT|" + win + "|" + title) !== parts[5]) {
-        showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed.");
-        return;
-      }
-      var curWin = Math.floor(Date.now() / 10000);
-      if (Math.abs(curWin - win) > 1) {
-        showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code.");
-        return;
-      }
-    } else {
-      showBanner(banner, "alert-err", "<b>Malformed Event QR:</b> Unrecognized format.");
-      return;
-    }
-
-    var now = new Date();
-    var dateStr = getDateStamp(now);
-    var timeStr = getTimeStamp(now);
-
-    var already = state.eventLogs.some(function (item) {
-      return item.date === dateStr && item.title.toLowerCase() === title.toLowerCase();
-    });
-    if (already) {
-      showBanner(banner, "alert-warn", "<b>Already Checked In:</b> You already logged attendance for <b>" + escapeHtml(title) + "</b> today.");
-      return;
-    }
-
-    state.eventLogs.unshift({
-      date: dateStr,
-      time: timeStr,
-      title: title,
-      attendee: state.profile ? formatFormalName(state.profile.name) : "Unset Profile",
-      id: state.profile ? state.profile.id : "N/A"
-    });
-    saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
-    renderEventHistory();
-    showBanner(banner, "alert-ok", "<b>Event Check-In Recorded</b><br/>Event: <b>" + escapeHtml(title) + "</b> &middot; Time: <b>" + timeStr + "</b>");
-  }
-
-  document.getElementById("btnToggleEventCam").addEventListener("click", function () {
-    startScanner("event", processEventQrPayload);
-  });
-
-  document.getElementById("btnSubmitManualEvent").addEventListener("click", function () {
-    var inp = document.getElementById("inpManualEventCode");
-    if (!inp.value.trim()) return;
-    processEventQrPayload(inp.value.trim());
-    inp.value = "";
-  });
-
-  function escapeHtml(s) {
-    return String(s || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function renderEventHistory() {
-    var listEl = document.getElementById("eventHistoryList");
-    if (!state.eventLogs.length) {
-      listEl.innerHTML = '<div class="empty-note">No event check-ins recorded yet.</div>';
-      return;
-    }
-    var groups = {};
-    state.eventLogs.forEach(function (row) {
-      if (!groups[row.date]) groups[row.date] = [];
-      groups[row.date].push(row);
-    });
-    var html = "";
-    Object.keys(groups).sort().reverse().forEach(function (dateKey) {
-      html += '<div class="day-group"><div class="day-head"><span>' + dateKey + '</span><span>' + groups[dateKey].length + ' event(s)</span></div>';
-      groups[dateKey].forEach(function (item) {
-        html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(item.title) + '</div><div class="log-meta">' + escapeHtml(formatFormalName(item.attendee)) + '</div></div><div class="log-right"><div class="log-time">' + escapeHtml(item.time) + '</div><span class="badge badge-sky">Checked In</span></div></div>';
-      });
-      html += '</div>';
-    });
-    listEl.innerHTML = html;
-  }
-
-  document.getElementById("btnExportEventCsv").addEventListener("click", function () {
-    if (!state.eventLogs.length) return;
-    var lines = ["Date,Time,Event Title,Attendee Name,Member ID"];
-    state.eventLogs.forEach(function (r) {
-      lines.push([r.date, r.time, csvCell(r.title), csvCell(formatFormalName(r.attendee)), csvCell(r.id)].join(","));
-    });
-    downloadCsv(lines.join("\n"), "LogMe_Event_Attendance_" + getDateStamp(new Date()) + ".csv");
-  });
-
-  /* =========================================================
-     11. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
-     ========================================================= */
-  var currentSetupCode = "";
-
-  function generateNewSetupCode() {
-    var rnd = Math.floor(1000 + Math.random() * 9000);
-    currentSetupCode = "LM-SETUP-" + rnd;
-    document.getElementById("generatedSetupCode").textContent = currentSetupCode;
-  }
-  generateNewSetupCode();
-
-  document.getElementById("btnRegenSetup").addEventListener("click", generateNewSetupCode);
-
-  document.getElementById("btnActivateTerminal").addEventListener("click", function () {
-    var tName = document.getElementById("inpTerminalName").value.trim() || "Main Desk Terminal";
-    var entered = document.getElementById("inpSetupCode").value.trim().toUpperCase();
-    var errEl = document.getElementById("authErrBanner");
-    errEl.classList.remove("show");
-
-    if (entered !== currentSetupCode) {
-      errEl.textContent = "Setup code does not match. Enter " + currentSetupCode + " to authorize this terminal.";
-      errEl.classList.add("show");
-      return;
-    }
-
-    state.terminal = {
-      name: tName,
-      activatedAt: getDateStamp(new Date()) + " " + getTimeStamp(new Date())
-    };
-    saveJSON(KEYS.TERMINAL, state.terminal);
-    generateNewSetupCode();
-    renderTerminalState();
-  });
-
-  function renderTerminalState() {
-    var authCard = document.getElementById("terminalAuthCard");
-    var workspace = document.getElementById("terminalWorkspace");
-    var statusText = document.getElementById("settingsTermStatus");
-
-    if (!state.terminal) {
-      authCard.style.display = "block";
-      workspace.style.display = "none";
-      statusText.textContent = "Not Authorized";
-      return;
-    }
-
-    authCard.style.display = "none";
-    workspace.style.display = "block";
-    statusText.textContent = "Authorized (" + state.terminal.name + ")";
-    document.getElementById("terminalHeaderLabel").textContent = state.terminal.name + " — Scanner";
-
-    updateRegistryStats();
-    updatePolicyButtons();
-    renderLogbookRecords();
-  }
-
-  function updateRegistryStats() {
-    var sCount = Object.keys(state.registry.students || {}).length;
-    var iCount = Object.keys(state.registry.instructors || {}).length;
-    document.getElementById("cntStudents").textContent = String(sCount);
-    document.getElementById("cntInstructors").textContent = String(iCount);
-    document.getElementById("cntTotalReg").textContent = String(sCount + iCount);
-  }
-
-  function updatePolicyButtons() {
-    document.getElementById("btnPolicyToggle").textContent = state.strictBlock ? "Policy: Strict Block" : "Policy: Flag Unregistered";
-    document.getElementById("btnMaskToggle").textContent = state.maskIds ? "Mask IDs: On" : "Mask IDs: Off";
-  }
-
-  document.getElementById("btnPolicyToggle").addEventListener("click", function () {
-    state.strictBlock = !state.strictBlock;
-    saveJSON(KEYS.POLICY, state.strictBlock);
-    updatePolicyButtons();
-  });
-
-  document.getElementById("btnMaskToggle").addEventListener("click", function () {
-    state.maskIds = !state.maskIds;
-    saveJSON(KEYS.MASK, state.maskIds);
-    updatePolicyButtons();
-    renderLogbookRecords();
-  });
-
-  async function handleRegistryUpload(file, forcedRole) {
-    var banner = document.getElementById("registryBanner");
-    if (!file) return;
-    try {
-      var nameLower = file.name.toLowerCase();
-      var addedStudents = 0;
-      var addedInstructors = 0;
-
-      if (nameLower.endsWith(".xlsx")) {
-        var buf = await file.arrayBuffer();
-        var sheets = await extractXlsxSheets(buf);
-        sheets.forEach(function (matrix) {
-          var parsed = extractPairsFromMatrix(matrix, forcedRole);
-          Object.keys(parsed.students).forEach(function (id) {
-            state.registry.students[id] = parsed.students[id];
-            addedStudents++;
-          });
-          Object.keys(parsed.instructors).forEach(function (id) {
-            state.registry.instructors[id] = parsed.instructors[id];
-            addedInstructors++;
-          });
-        });
-      } else {
-        var txt = await file.text();
-        var csvMatrix = parseCsvText(txt);
-        var parsedCsv = extractPairsFromMatrix(csvMatrix, forcedRole);
-        Object.keys(parsedCsv.students).forEach(function (id) {
-          state.registry.students[id] = parsedCsv.students[id];
-          addedStudents++;
-        });
-        Object.keys(parsedCsv.instructors).forEach(function (id) {
-          state.registry.instructors[id] = parsedCsv.instructors[id];
-          addedInstructors++;
-        });
-      }
-
-      saveJSON(KEYS.REGISTRY, state.registry);
-      updateRegistryStats();
-      showBanner(
-        banner,
-        "alert-ok",
-        "<b>Masterlist Updated:</b> Loaded <b>" + addedStudents + "</b> student(s) and <b>" + addedInstructors + "</b> instructor(s) from <b>" + escapeHtml(file.name) + "</b>."
-      );
-    } catch (err) {
-      showBanner(banner, "alert-err", "<b>Import Failed:</b> " + escapeHtml(err.message || "Could not read file."));
-    }
-  }
-
-  document.getElementById("fileCombinedRegistry").addEventListener("change", function (e) {
-    handleRegistryUpload(e.target.files[0], null);
-    e.target.value = "";
-  });
-  document.getElementById("fileStudentsOnly").addEventListener("change", function (e) {
-    handleRegistryUpload(e.target.files[0], "STUDENT");
-    e.target.value = "";
-  });
-  document.getElementById("fileInstructorsOnly").addEventListener("change", function (e) {
-    handleRegistryUpload(e.target.files[0], "INSTRUCTOR");
-    e.target.value = "";
-  });
-
-  function evaluateMembership(role, idVal) {
-    if (role === "VISITOR") return { ok: true, status: "Visitor" };
-    var sMap = state.registry.students || {};
-    var iMap = state.registry.instructors || {};
-    var hasRegistry = Object.keys(sMap).length > 0 || Object.keys(iMap).length > 0;
-    if (!hasRegistry) return { ok: true, status: "Verified" };
-
-    var norm = normalizeId(idVal);
-    if (role === "STUDENT") {
-      if (sMap[norm]) return { ok: true, status: "Verified", regName: sMap[norm] };
-      if (iMap[norm]) return { ok: false, status: "Role Mismatch" };
-      return { ok: false, status: "Unregistered" };
-    }
-    if (role === "INSTRUCTOR") {
-      if (iMap[norm]) return { ok: true, status: "Verified", regName: iMap[norm] };
-      if (sMap[norm]) return { ok: false, status: "Role Mismatch" };
-      return { ok: false, status: "Unregistered" };
-    }
-    return { ok: false, status: "Unregistered" };
-  }
-
-  function recordEntry(entryObj) {
-    var now = new Date();
-    var rec = {
-      date: getDateStamp(now),
-      time: getTimeStamp(now),
-      role: entryObj.role,
-      name: formatFormalName(entryObj.name),
-      id: entryObj.id || "VISITOR",
-      status: entryObj.status,
-      terminal: state.terminal ? state.terminal.name : "Desk"
-    };
-    state.records.unshift(rec);
-    saveJSON(KEYS.RECORDS, state.records);
-    renderLogbookRecords();
-    return rec;
-  }
-
-  function processPassPayload(raw) {
-    var banner = document.getElementById("deskScanBanner");
-    var parts = String(raw || "").trim().split("|");
-    if (parts.length !== 7 || parts[0] !== "LOGME" || parts[1] !== "v1") {
-      showBanner(banner, "alert-err", "<b>Invalid QR:</b> Not a valid LogMe rotating pass.");
-      return;
-    }
-
-    var win = parseInt(parts[2], 10);
-    var role = parts[3];
-    var rawName = parts[4];
-    var idVal = parts[5];
-    var csum = parts[6];
-
-    var base = win + "|" + role + "|" + rawName + "|" + idVal;
-    if (makeChecksum(base) !== csum) {
-      showBanner(banner, "alert-err", "<b>Tampered Pass:</b> Cryptographic checksum mismatch.");
-      return;
-    }
-
-    var name = formatFormalName(rawName);
-    var curWin = Math.floor(Date.now() / 10000);
-    if (Math.abs(curWin - win) > 1) {
-      showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is older than 10 seconds. Ask the user to show their live screen.");
-      return;
-    }
-
-    var dupKey = win + "|" + role + "|" + idVal + "|" + name;
-    if (state.recentScanCache[dupKey]) {
-      return;
-    }
-    state.recentScanCache[dupKey] = true;
-
-    var check = evaluateMembership(role, idVal);
-    if (!check.ok && state.strictBlock) {
-      showBanner(
-        banner,
-        "alert-err",
-        "<b>Entry Blocked (" + escapeHtml(check.status) + "):</b> ID <b>" + escapeHtml(idVal) + "</b> (" + escapeHtml(name) + ") is not authorized as <b>" + escapeHtml(role) + "</b> on this terminal."
-      );
-      return;
-    }
-
-    var rec = recordEntry({
-      role: role,
-      name: name,
-      id: idVal,
-      status: check.status
-    });
-
-    var alertStyle = check.ok ? "alert-ok" : "alert-warn";
-    showBanner(
-      banner,
-      alertStyle,
-      "<b>" + escapeHtml(rec.status) + " &middot; Checked In at " + escapeHtml(rec.time) + "</b><br/>" +
-      escapeHtml(rec.name) + " (" + escapeHtml(rec.role) + (rec.id !== "VISITOR" ? " &middot; " + escapeHtml(rec.id) : "") + ")"
-    );
-  }
-
-  document.getElementById("btnToggleDeskCam").addEventListener("click", function () {
-    startScanner("desk", processPassPayload);
-  });
-
-  document.getElementById("btnVerifyManualPayload").addEventListener("click", function () {
-    var inp = document.getElementById("inpManualPassPayload");
-    if (!inp.value.trim()) return;
-    processPassPayload(inp.value.trim());
-    inp.value = "";
-  });
-
-  var walkinBtns = document.querySelectorAll("#walkinRolePicker .seg-btn");
-  walkinBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.walkinRole = b.getAttribute("data-role");
-      walkinBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
-      document.getElementById("walkinIdWrap").style.display = state.walkinRole === "VISITOR" ? "none" : "block";
-    });
-  });
-
-  document.getElementById("btnSaveWalkin").addEventListener("click", function () {
-    var wName = formatFormalName(inpWalkinName.value);
-    inpWalkinName.value = wName;
-    var wId = normalizeId(document.getElementById("inpWalkinId").value);
-    var banner = document.getElementById("deskScanBanner");
-    if (!wName) {
-      showBanner(banner, "alert-err", "<b>Missing Name:</b> Enter the walk-in person's full name.");
-      return;
-    }
-    if (state.walkinRole !== "VISITOR" && !wId) {
-      showBanner(banner, "alert-err", "<b>Missing ID:</b> Enter an ID number or switch role to Visitor.");
-      return;
-    }
-
-    var check = evaluateMembership(state.walkinRole, wId);
-    if (!check.ok && state.strictBlock) {
-      showBanner(banner, "alert-err", "<b>Walk-In Blocked (" + escapeHtml(check.status) + "):</b> ID <b>" + escapeHtml(wId) + "</b> is not in this terminal's masterlist.");
-      return;
-    }
-
-    var rec = recordEntry({
-      role: state.walkinRole,
-      name: wName,
-      id: state.walkinRole === "VISITOR" ? "VISITOR" : wId,
-      status: state.walkinRole === "VISITOR" ? "Visitor (Manual)" : (check.ok ? "Verified (Manual)" : check.status)
-    });
-
-    inpWalkinName.value = "";
-    document.getElementById("inpWalkinId").value = "";
-    showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>Manual Check-In Saved at " + escapeHtml(rec.time) + ":</b> " + escapeHtml(rec.name));
-  });
-
-  var emodeBtns = document.querySelectorAll("#eventModePicker .seg-btn");
-  emodeBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.eventQrMode = b.getAttribute("data-emode");
-      emodeBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
-      state.lastEventQrWindow = -1;
-    });
-  });
-
-  document.getElementById("btnGenEventQr").addEventListener("click", function () {
-    var title = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
-    document.getElementById("outEventTitle").textContent = title;
-    document.getElementById("outEventSub").textContent = state.eventQrMode === "ROTATING"
-      ? "10-Second Anti-Proxy Rotating Event QR"
-      : "Static Event QR · Scan via Log Entry > Scan Event QR";
-    document.getElementById("eventQrOutput").style.display = "block";
-    state.lastEventQrWindow = -1;
-
-    if (state.eventQrMode === "STATIC") {
-      var base = "STATIC|" + title;
-      var payload = "LOGME-EVENT|v1|" + base + "|" + makeChecksum(base);
-      QRGen.renderToCanvas(eventQrCanvas, payload);
-    }
-  });
-
-  function renderLogbookRecords() {
-    var container = document.getElementById("logbookRecordsList");
-    var summary = document.getElementById("recordsSummaryText");
-    summary.textContent = state.records.length + " entr" + (state.records.length === 1 ? "y" : "ies") + " recorded on this terminal.";
-
-    if (!state.records.length) {
-      container.innerHTML = '<div class="empty-note">No entries logged yet. Scan a pass above to record check-ins.</div>';
-      return;
-    }
-
-    var groups = {};
-    state.records.forEach(function (r) {
-      if (!groups[r.date]) groups[r.date] = [];
-      groups[r.date].push(r);
-    });
-
-    var html = "";
-    Object.keys(groups).sort().reverse().forEach(function (dateKey) {
-      html += '<div class="day-group"><div class="day-head"><span>' + dateKey + '</span><span>' + groups[dateKey].length + ' check-in(s)</span></div>';
-      groups[dateKey].forEach(function (item) {
-        var displayId = item.id === "VISITOR" ? "VISITOR" : maskIdValue(item.id);
-        var badgeCls = item.status.indexOf("Unregistered") !== -1 || item.status.indexOf("Mismatch") !== -1
-          ? "badge-amber"
-          : (item.role === "VISITOR" ? "badge-indigo" : "badge-sky");
-
-        html += '<div class="log-item">' +
-          '<div class="log-main">' +
-            '<div class="log-name">' + escapeHtml(formatFormalName(item.name)) + '</div>' +
-            '<div class="log-meta">' + escapeHtml(item.role) + ' &middot; ' + escapeHtml(displayId) + '</div>' +
-          '</div>' +
-          '<div class="log-right">' +
-            '<div class="log-time">' + escapeHtml(item.time) + '</div>' +
-            '<span class="badge ' + badgeCls + '">' + escapeHtml(item.status) + '</span>' +
-          '</div>' +
-        '</div>';
-      });
-      html += '</div>';
-    });
-
-    container.innerHTML = html;
-  }
-
-  function csvCell(val) {
-    var s = String(val || "");
-    if (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) {
-      return '"' + s.replace(/"/g, '""') + '"';
-    }
-    return s;
-  }
-
-  function downloadCsv(csvText, fileName) {
-    var blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  document.getElementById("btnExportRecordsCsv").addEventListener("click", function () {
-    if (!state.records.length) return;
-    var lines = ["Date,Time,Full Name,Role,ID Number,Verification Status,Terminal"];
-    state.records.forEach(function (r) {
-      lines.push([
-        r.date,
-        r.time,
-        csvCell(formatFormalName(r.name)),
-        csvCell(r.role),
-        csvCell(r.id),
-        csvCell(r.status),
-        csvCell(r.terminal)
-      ].join(","));
-    });
-    downloadCsv(lines.join("\n"), "LogMe_Records_" + getDateStamp(new Date()) + ".csv");
-  });
-
-  /* =========================================================
-     12. SETTINGS MODAL CONTROLS
-     ========================================================= */
-  var settingsModal = document.getElementById("settingsModal");
-  document.getElementById("btnSettings").addEventListener("click", function () {
-    renderTerminalState();
-    settingsModal.classList.add("open");
-  });
-  document.getElementById("btnCloseSettings").addEventListener("click", function () {
-    settingsModal.classList.remove("open");
-  });
-  settingsModal.addEventListener("click", function (e) {
-    if (e.target === settingsModal) settingsModal.classList.remove("open");
-  });
-
-  document.getElementById("btnSwitchModeModal").addEventListener("click", function () {
-    settingsModal.classList.remove("open");
-    showScreen("home");
-  });
-
-  document.getElementById("btnResetTerminalAuth").addEventListener("click", function () {
-    state.terminal = null;
-    localStorage.removeItem(KEYS.TERMINAL);
-    generateNewSetupCode();
-    renderTerminalState();
-    settingsModal.classList.remove("open");
-  });
-
-  document.getElementById("btnClearRegistry").addEventListener("click", function () {
-    state.registry = { students: {}, instructors: {} };
-    saveJSON(KEYS.REGISTRY, state.registry);
-    updateRegistryStats();
-    settingsModal.classList.remove("open");
-  });
-
-  document.getElementById("btnClearLogs").addEventListener("click", function () {
-    state.records = [];
-    saveJSON(KEYS.RECORDS, state.records);
-    renderLogbookRecords();
-    settingsModal.classList.remove("open");
-  });
-})();
-</script>
-</body>
-</html>
