@@ -705,6 +705,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-sky" id="dispTerminalCodeBadge" style="display:none;font-family:ui-monospace,monospace;"></span>
             <button type="button" class="btn btn-secondary btn-sm" id="btnToggleShowTermCode">Show Code</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnCycleScanCooldown" title="Cycle Scan Cooldown">Cooldown: 20s</button>
             <button type="button" class="btn btn-primary btn-sm" id="btnToggleDeskCam">Start Scanner</button>
           </div>
         </div>
@@ -1428,7 +1429,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     lastQrWindow: -1,
     lastEventQrWindow: -1,
     latestEventPayload: "",
-    recentScanCache: {}
+    recentScanCache: {},
+    scanCooldownSec: 20
   };
 
   var terminalWorkspace = document.getElementById("terminalWorkspace");
@@ -1538,6 +1540,21 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     });
   }
 
+  var btnCycleScanCooldown = document.getElementById("btnCycleScanCooldown");
+  function syncCooldownLabel() {
+    if (!btnCycleScanCooldown) return;
+    btnCycleScanCooldown.textContent = state.scanCooldownSec === 0 ? "Cooldown: Off" : ("Cooldown: " + state.scanCooldownSec + "s");
+  }
+  if (btnCycleScanCooldown) {
+    btnCycleScanCooldown.addEventListener("click", function () {
+      if (state.scanCooldownSec === 20) state.scanCooldownSec = 10;
+      else if (state.scanCooldownSec === 10) state.scanCooldownSec = 0;
+      else state.scanCooldownSec = 20;
+      syncCooldownLabel();
+    });
+  }
+  syncCooldownLabel();
+
   function handleReconnectSync() {
     updateNetPill();
     state.eventLogs = loadJSON(KEYS.EVENT_LOGS, state.eventLogs);
@@ -1547,6 +1564,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     renderLogbookRecords();
     syncTerminalCodeBadge();
   }
+
+  window.addEventListener("storage", function (e) {
+    if (!e || e.key === KEYS.EVENT_LOGS || e.key === KEYS.RECORDS || e.key === KEYS.TERMINAL) {
+      handleReconnectSync();
+    }
+  });
 
   window.addEventListener("online", handleReconnectSync);
   window.addEventListener("offline", updateNetPill);
@@ -1760,6 +1783,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     });
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
 
+    // Also store event attendance scans/codes together in the logbook records list
     state.records.unshift({
       date: dateStr,
       time: timeStr,
@@ -1981,9 +2005,15 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.");
       return;
     }
-    var dupKey = win + "|" + role + "|" + idVal + "|" + name, nowScanMs = Date.now();
-    if (state.recentScanCache[dupKey] && (nowScanMs - state.recentScanCache[dupKey]) < 2500) return;
-    state.recentScanCache[dupKey] = nowScanMs;
+    var personOrCodeKey = role + "|" + idVal + "|" + name.toLowerCase();
+    var nowScanMs = Date.now();
+    var cooldownMs = state.scanCooldownSec * 1000;
+    if (cooldownMs > 0 && state.recentScanCache[personOrCodeKey] && (nowScanMs - state.recentScanCache[personOrCodeKey]) < cooldownMs) {
+      var waitSec = Math.ceil((cooldownMs - (nowScanMs - state.recentScanCache[personOrCodeKey])) / 1000);
+      showBanner(banner, "alert-warn", "<b>Cooldown Active (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> was already scanned. Wait <b>" + waitSec + "s</b> before scanning again.");
+      return;
+    }
+    state.recentScanCache[personOrCodeKey] = nowScanMs;
 
     var check = evaluateMembership(role, idVal);
     if (!check.ok && state.strictBlock) {
