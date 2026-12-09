@@ -56,6 +56,171 @@ button, input, select, textarea {
 
 button { cursor: pointer; border: none; background: none; }
 
+/* =========================================================
+   KEYFRAMES — SUBTLE & SMOOTH MOTION
+   ========================================================= */
+@keyframes bootCurtaFade {
+  0%, 72% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+@keyframes bootBarFill {
+  0% { transform: scaleX(0.06); }
+  55% { transform: scaleX(0.76); }
+  100% { transform: scaleX(1); }
+}
+
+@keyframes barShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+
+@keyframes emblemPop {
+  0% { opacity: 0; transform: scale(0.88) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes emblemBreath {
+  0%, 100% {
+    transform: translateY(0px);
+    box-shadow: 0 16px 40px rgba(59, 130, 246, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.32);
+  }
+  50% {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 48px rgba(56, 189, 248, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+}
+
+@keyframes pulseRingOuter {
+  0%, 100% { transform: scale(0.98); opacity: 0.22; }
+  50% { transform: scale(1.05); opacity: 0.55; }
+}
+
+@keyframes pulseRingInner {
+  0%, 100% { transform: scale(1.02); opacity: 0.45; }
+  50% { transform: scale(0.96); opacity: 0.22; }
+}
+
+@keyframes fadeSlideUp {
+  0% { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes screenSwitchIn {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   BOOT SPLASH — 100% SOLID OPAQUE #04060b (ZERO BLEED-THROUGH)
+   ========================================================= */
+#bootOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #04060b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: bootCurtaFade 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#bootOverlay::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(65% 42% at 50% 34%, rgba(15, 33, 71, 0.85) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+#bootOverlay.hidden {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.boot-stage {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.boot-stage i {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(96, 165, 250, 0.28);
+}
+
+.boot-stage i:nth-child(1) {
+  inset: 0;
+  animation: pulseRingOuter 2.2s infinite ease-in-out;
+}
+
+.boot-stage i:nth-child(2) {
+  inset: 28px;
+  animation: pulseRingInner 2.2s infinite ease-in-out;
+}
+
+.boot-stage .app-emblem {
+  animation: emblemPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boot-title {
+  position: relative;
+  margin: 16px 0 2px;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  animation: fadeSlideUp 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boot-kicker {
+  position: relative;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #60a5fa;
+  animation: fadeSlideUp 0.45s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boot-bar {
+  position: relative;
+  margin-top: 24px;
+  width: 164px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.16);
+  overflow: hidden;
+  animation: fadeSlideUp 0.4s 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boot-bar span {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sky), var(--cobalt), var(--indigo));
+  transform-origin: left center;
+  animation: bootBarFill 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  overflow: hidden;
+}
+
+.boot-bar span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: barShimmer 0.8s linear infinite;
+}
+
 .app-emblem {
   width: 92px;
   height: 92px;
@@ -122,6 +287,11 @@ button { cursor: pointer; border: none; background: none; }
   color: var(--ice);
   font-size: 0.75rem;
   font-weight: 700;
+  transition: background 0.16s, border-color 0.16s;
+}
+
+.mode-pill:hover {
+  border-color: var(--line-strong);
 }
 
 .top-right {
@@ -174,9 +344,10 @@ button { cursor: pointer; border: none; background: none; }
   align-items: center;
   justify-content: center;
   color: var(--ice);
+  transition: transform 0.14s, border-color 0.16s;
 }
 
-.icon-btn:active { transform: scale(0.96); }
+.icon-btn:active { transform: scale(0.95); }
 
 /* =========================================================
    LAYOUT & SCREENS
@@ -188,7 +359,40 @@ button { cursor: pointer; border: none; background: none; }
 }
 
 .screen { display: none; }
-.screen.active { display: block; }
+.screen.active {
+  display: block;
+  animation: screenSwitchIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Keep home screen hidden until boot curtain clears so zero double-icon ever occurs */
+body.booting #screenHome.active {
+  opacity: 0;
+  animation: none;
+}
+
+body.ready #screenHome.active .home-stage {
+  animation: fadeSlideUp 0.45s 0.02s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ready #screenHome.active .home-hero h1 {
+  animation: fadeSlideUp 0.45s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ready #screenHome.active .home-hero .kicker {
+  animation: fadeSlideUp 0.45s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ready #screenHome.active .home-hero p {
+  animation: fadeSlideUp 0.45s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ready #screenHome.active .role-card:nth-child(1) {
+  animation: fadeSlideUp 0.48s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.ready #screenHome.active .role-card:nth-child(2) {
+  animation: fadeSlideUp 0.48s 0.27s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 /* HOME / SELECT ROLE */
 .home-hero {
@@ -209,11 +413,22 @@ button { cursor: pointer; border: none; background: none; }
 .home-stage i {
   position: absolute;
   border-radius: 50%;
-  border: 1px solid rgba(96, 165, 250, 0.22);
+  border: 1px solid rgba(96, 165, 250, 0.24);
 }
 
-.home-stage i:nth-child(1) { inset: 0; }
-.home-stage i:nth-child(2) { inset: 28px; }
+.home-stage i:nth-child(1) {
+  inset: 0;
+  animation: pulseRingOuter 4.6s infinite ease-in-out;
+}
+
+.home-stage i:nth-child(2) {
+  inset: 28px;
+  animation: pulseRingInner 4.6s infinite ease-in-out;
+}
+
+.home-stage .app-emblem {
+  animation: emblemBreath 4.2s infinite ease-in-out;
+}
 
 .home-hero h1 {
   margin: 4px 0 2px;
@@ -253,15 +468,27 @@ button { cursor: pointer; border: none; background: none; }
   border-radius: 22px;
   background: var(--card-soft);
   border: 1px solid var(--line);
-  transition: border-color 0.16s, transform 0.14s, background 0.16s;
+  transition: border-color 0.18s, transform 0.16s, background 0.18s, box-shadow 0.18s;
 }
 
-.role-card:hover, .role-card:active {
+.role-card:hover {
   border-color: var(--line-strong);
   background: rgba(19, 31, 58, 0.94);
+  box-shadow: 0 12px 28px rgba(2, 6, 23, 0.48);
+  transform: translateY(-1px);
 }
 
-.role-card:active { transform: scale(0.99); }
+.role-card:active {
+  transform: scale(0.988);
+}
+
+.role-card .chev {
+  transition: transform 0.18s ease;
+}
+
+.role-card:hover .chev {
+  transform: translateX(3px);
+}
 
 .role-ico {
   width: 52px;
@@ -273,6 +500,12 @@ button { cursor: pointer; border: none; background: none; }
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.role-card:hover .role-ico {
+  transform: scale(1.04);
+  background: rgba(59, 130, 246, 0.22);
 }
 
 .role-card h2 {
@@ -287,6 +520,13 @@ button { cursor: pointer; border: none; background: none; }
   font-size: 0.84rem;
   color: var(--mut);
   line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #bootOverlay, #bootOverlay *, .home-stage i, .home-stage .app-emblem, .screen.active, .role-card {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* SHARED CARDS, TABS, INPUTS, BUTTONS */
@@ -354,6 +594,7 @@ button { cursor: pointer; border: none; background: none; }
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--mut);
+  transition: background 0.15s, color 0.15s;
 }
 
 .seg-btn.active {
@@ -383,6 +624,7 @@ button { cursor: pointer; border: none; background: none; }
   color: var(--txt);
   font-size: 0.94rem;
   outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .input:focus {
@@ -547,6 +789,11 @@ button { cursor: pointer; border: none; background: none; }
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.2s ease;
+}
+
+.qr-frame.pulse-refresh {
+  transform: scale(0.975);
 }
 
 .qr-frame canvas {
@@ -665,7 +912,10 @@ button { cursor: pointer; border: none; background: none; }
   display: none;
 }
 
-.alert-banner.show { display: block; }
+.alert-banner.show {
+  display: block;
+  animation: fadeSlideUp 0.24s ease both;
+}
 
 .alert-ok {
   background: rgba(56, 189, 248, 0.14);
@@ -837,7 +1087,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   padding: 16px;
 }
 
-.modal-backdrop.open { display: flex; }
+.modal-backdrop.open {
+  display: flex;
+  animation: screenSwitchIn 0.2s ease both;
+}
 
 .modal-card {
   width: 100%;
@@ -858,7 +1111,26 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 }
 </style>
 </head>
-<body>
+<body class="booting">
+
+<!-- 100% OPAQUE SINGLE-LAYER BOOT SPLASH -->
+<div id="bootOverlay" aria-hidden="true">
+  <div class="boot-stage">
+    <i></i><i></i>
+    <div class="app-emblem">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <path d="M10 17V12C10 10.8954 10.8954 10 12 10H17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M31 10H36C37.1046 10 38 10.8954 38 12V17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M10 31V36C10 37.1046 10.8954 38 12 38H17" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+        <path d="M17.5 16.5V31.5H23.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M23.5 27.5L28 32L37.5 22.5" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+  <div class="boot-title">LogMe</div>
+  <div class="boot-kicker">Digital Logbook</div>
+  <div class="boot-bar"><span></span></div>
+</div>
 
 <!-- TOP NAVIGATION -->
 <header class="topbar">
@@ -924,7 +1196,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <h2>Log Entry</h2>
           <p>Generate your 10-second rotating pass or scan an event attendance QR</p>
         </div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </button>
 
       <button class="role-card" id="goVerifyBtn">
@@ -937,7 +1209,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <h2>Verify &amp; Log</h2>
           <p>Scan incoming passes, verify IDs against Excel/CSV, and export logs</p>
         </div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>
   </section>
@@ -1000,7 +1272,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           </div>
         </div>
 
-        <div class="qr-frame">
+        <div class="qr-frame" id="qrFrameBox">
           <canvas id="qrCanvas" width="220" height="220"></canvas>
         </div>
 
@@ -1255,7 +1527,30 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   "use strict";
 
   /* =========================================================
-     1. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
+     1. COORDINATED OPAQUE BOOT REVEAL (ZERO BLEED-THROUGH)
+     ========================================================= */
+  var bootEl = document.getElementById("bootOverlay");
+  var bootDismissed = false;
+
+  function finishBootSplash() {
+    if (bootDismissed) return;
+    bootDismissed = true;
+    if (bootEl) bootEl.classList.add("hidden");
+    document.body.classList.remove("booting");
+    document.body.classList.add("ready");
+  }
+
+  if (bootEl) {
+    bootEl.addEventListener("animationend", function (e) {
+      if (e.animationName === "bootCurtaFade") {
+        finishBootSplash();
+      }
+    });
+  }
+  setTimeout(finishBootSplash, 960);
+
+  /* =========================================================
+     2. PURE-JS REED-SOLOMON QR CODE GENERATOR (VERSIONS 1-8, ECC M)
      ========================================================= */
   var QRGen = (function () {
     var GF_EXP = new Array(512);
@@ -1519,7 +1814,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   })();
 
   /* =========================================================
-     2. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
+     3. PURE-JS XLSX & CSV PARSER (PRESERVES CELL COLUMNS A:B, E:F)
      ========================================================= */
   function parseCsvText(text) {
     var rows = [];
@@ -1785,7 +2080,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     3. APPLICATION STATE & STORAGE
+     4. APPLICATION STATE & STORAGE
      ========================================================= */
   var KEYS = {
     PROFILE: "logme_profile_v1",
@@ -1829,7 +2124,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   };
 
   /* =========================================================
-     4. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
+     5. CRYPTO / CHECKSUM / TOTP / TIMESTAMP HELPERS
      ========================================================= */
   function computeHashInt(str) {
     var h1 = 0x811c9dc5;
@@ -1892,7 +2187,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     5. NAVIGATION & NETWORK STATUS
+     6. NAVIGATION & NETWORK STATUS
      ========================================================= */
   var screenHome = document.getElementById("screenHome");
   var screenEntry = document.getElementById("screenEntry");
@@ -1944,7 +2239,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   updateNetPill();
 
   /* =========================================================
-     6. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
+     7. LOG ENTRY — MY 10-SECOND ROTATING QR PASS
      ========================================================= */
   var tabMyPass = document.getElementById("tabMyPass");
   var tabEventScan = document.getElementById("tabEventScan");
@@ -2063,6 +2358,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   var dispClock = document.getElementById("dispClock");
   var dispTotpCode = document.getElementById("dispTotpCode");
   var qrCanvas = document.getElementById("qrCanvas");
+  var qrFrameBox = document.getElementById("qrFrameBox");
   var eventQrCanvas = document.getElementById("eventQrCanvas");
 
   function tickLoop() {
@@ -2087,6 +2383,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         var payload = "LOGME|v1|" + base + "|" + csum;
         dispTotpCode.textContent = makeTotpCode(base);
         QRGen.renderToCanvas(qrCanvas, payload);
+        if (qrFrameBox) {
+          qrFrameBox.classList.add("pulse-refresh");
+          setTimeout(function () { qrFrameBox.classList.remove("pulse-refresh"); }, 180);
+        }
       }
     }
 
@@ -2106,7 +2406,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   requestAnimationFrame(tickLoop);
 
   /* =========================================================
-     7. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
+     8. CAMERA QR SCANNER (BARCODEDETECTOR + MANUAL FALLBACK)
      ========================================================= */
   var activeStreams = { event: null, desk: null };
   var activeTimers = { event: null, desk: null };
@@ -2184,10 +2484,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   /* =========================================================
-     8. EVENT QR CHECK-IN (ATTENDEE SIDE)
+     9. EVENT QR CHECK-IN (ATTENDEE SIDE)
      ========================================================= */
   function showBanner(el, type, html) {
-    el.className = "alert-banner show " + type;
+    el.className = "alert-banner " + type;
+    void el.offsetWidth;
+    el.classList.add("show");
     el.innerHTML = html;
   }
 
@@ -2299,7 +2601,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   /* =========================================================
-     9. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
+     10. VERIFY & LOG — TERMINAL AUTH, REGISTRY, SCANNER & RECORDS
      ========================================================= */
   var currentSetupCode = "";
 
@@ -2694,7 +2996,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   /* =========================================================
-     10. SETTINGS MODAL CONTROLS
+     11. SETTINGS MODAL CONTROLS
      ========================================================= */
   var settingsModal = document.getElementById("settingsModal");
   document.getElementById("btnSettings").addEventListener("click", function () {
