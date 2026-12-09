@@ -859,9 +859,18 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseSettings">Close</button>
     </div>
     <div style="padding:12px;border-radius:14px;background:rgba(4,6,11,0.75);border:1px solid var(--line);font-size:0.82rem;color:var(--mut);margin-bottom:14px;">
-      <div><b style="color:var(--txt);">Version:</b> LogMe v1.0.0 · Offline-First</div>
-      <div style="margin-top:4px;"><b style="color:var(--txt);">Storage:</b> 100% On-Device Local Storage</div>
+      <div><b style="color:var(--txt);">Version:</b> LogMe v1.0.0 · Offline-First + Cloud Sync</div>
+      <div style="margin-top:4px;"><b style="color:var(--txt);">Storage:</b> Local Storage + Cloud Endpoint (by Terminal Code)</div>
       <div style="margin-top:4px;"><b style="color:var(--txt);">Terminal Status:</b> <span id="settingsTermStatus">Not Authorized</span></div>
+      <div style="margin-top:4px;"><b style="color:var(--txt);">Cloud Sync Status:</b> <span id="settingsCloudStatus">Not Configured</span></div>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label for="inpCloudDbUrl">Firebase Realtime DB URL (Cross-Device)</label>
+      <input class="input" id="inpCloudDbUrl" type="url" placeholder="https://your-app-default-rtdb.firebaseio.com" autocomplete="off" />
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnSaveCloudUrl">Save &amp; Sync Now</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnClearCloudUrl">Clear URL</button>
+      </div>
     </div>
     <div style="display:grid;gap:8px;">
       <button type="button" class="btn btn-secondary btn-full" id="btnSwitchModeModal">Switch Mode (Select Role)</button>
@@ -1401,7 +1410,9 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     POLICY: "logme_terminal_policy_v1",
     MASK: "logme_terminal_mask_v1",
     LAST_MODE: "logme_last_mode_v1",
-    EVENT_QR: "logme_event_qr_v1"
+    EVENT_QR: "logme_event_qr_v1",
+    TERM_SYNC: "logme_terminal_sync_v1",
+    CLOUD_URL: "logme_cloud_db_url_v1"
   };
 
   function loadJSON(key, fallback) {
@@ -1559,10 +1570,12 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     updateNetPill();
     state.eventLogs = loadJSON(KEYS.EVENT_LOGS, state.eventLogs);
     state.records = loadJSON(KEYS.RECORDS, state.records);
+    syncRecordsByTerminalCode(getActiveTerminalCode());
     renderEventHistory();
     renderEventScannersForCurrentEvent();
     renderLogbookRecords();
     syncTerminalCodeBadge();
+    pullAndMergeCloudRecords(getActiveTerminalCode());
   }
 
   window.addEventListener("storage", function (e) {
@@ -1784,6 +1797,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
 
     // Also store event attendance scans/codes together in the logbook records list
+    var activeEvCode = getActiveTerminalCode();
     state.records.unshift({
       date: dateStr,
       time: timeStr,
@@ -1791,9 +1805,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       name: attName,
       id: attId,
       status: isTyped ? ("Event Code: " + title) : ("Event Scan: " + title),
-      terminal: state.terminal ? state.terminal.name : "Event Logbook"
+      terminal: state.terminal ? state.terminal.name : "Event Logbook",
+      terminalCode: activeEvCode
     });
-    saveJSON(KEYS.RECORDS, state.records);
+    syncRecordsByTerminalCode(activeEvCode);
 
     renderEventHistory();
     renderEventScannersForCurrentEvent();
@@ -1870,8 +1885,47 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   });
 
   var currentSetupCode = "", inpSetupCode = document.getElementById("inpSetupCode");
+  function generateRandomTerminalCode() {
+    var alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz";
+    var len = 8 + Math.floor(Math.random() * 5);
+    var out = "";
+    if (window.crypto && window.crypto.getRandomValues) {
+      var arr = new Uint32Array(len);
+      window.crypto.getRandomValues(arr);
+      for (var i = 0; i < len; i++) {
+        out += alphabet[arr[i] % alphabet.length];
+      }
+    } else {
+      for (var j = 0; j < len; j++) {
+        out += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+    }
+    return out;
+  }
+
+  function registerDeviceForCode(codeVal, termName) {
+    var normCode = String(codeVal || "").trim();
+    if (!normCode) return;
+    var regKey = "logme_registered_codes_v1";
+    var regMap = loadJSON(regKey, {});
+    var deviceId = loadJSON("logme_device_id_v1", null);
+    if (!deviceId) {
+      deviceId = "DEV-" + generateRandomTerminalCode();
+      saveJSON("logme_device_id_v1", deviceId);
+    }
+    if (!regMap[normCode]) {
+      regMap[normCode] = { code: normCode, devices: [], updatedAt: new Date().toISOString() };
+    }
+    var entry = { deviceId: deviceId, label: termName || "Terminal", joinedAt: new Date().toISOString() };
+    var idx = regMap[normCode].devices.findIndex(function (d) { return d.deviceId === deviceId; });
+    if (idx === -1) regMap[normCode].devices.push(entry);
+    else regMap[normCode].devices[idx] = entry;
+    regMap[normCode].updatedAt = new Date().toISOString();
+    saveJSON(regKey, regMap);
+  }
+
   function generateAndApplyTerminalCode() {
-    currentSetupCode = "LM-TERM-" + Math.floor(1000 + Math.random() * 9000);
+    currentSetupCode = generateRandomTerminalCode();
     document.getElementById("generatedSetupCode").textContent = currentSetupCode;
     inpSetupCode.value = currentSetupCode;
   }
@@ -1884,13 +1938,17 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   document.getElementById("btnActivateTerminal").addEventListener("click", function () {
     var tName = document.getElementById("inpTerminalName").value.trim() || "Logbook Terminal";
-    var entered = inpSetupCode.value.trim().toUpperCase(), errEl = document.getElementById("authErrBanner");
+    var entered = inpSetupCode.value.trim(), errEl = document.getElementById("authErrBanner");
     errEl.classList.remove("show");
     if (!entered) { errEl.textContent = "Tap Generate Code or enter a terminal code first."; errEl.classList.add("show"); return; }
+    registerDeviceForCode(entered, tName);
     state.terminal = { name: tName, code: entered, activatedAt: getDateStamp(new Date()) + " " + getTimeStamp(new Date()) };
     state.lastMode = "verify";
     saveJSON(KEYS.TERMINAL, state.terminal); saveJSON(KEYS.LAST_MODE, "verify");
+    syncRecordsByTerminalCode(entered);
     renderTerminalState();
+    syncTerminalCodeBadge();
+    pullAndMergeCloudRecords(entered);
   });
 
   function renderTerminalState() {
@@ -1970,16 +2028,59 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     return { ok: false, status: "Unregistered" };
   }
 
+  function getActiveTerminalCode() {
+    if (state.terminal && state.terminal.code) return String(state.terminal.code).trim();
+    var inpC = document.getElementById("inpSetupCode");
+    if (inpC && inpC.value.trim()) return inpC.value.trim();
+    return currentSetupCode || "LM-TERM-0000";
+  }
+
+  function syncRecordsByTerminalCode(termCode) {
+    var codeKey = String(termCode || "").trim();
+    if (!codeKey) return;
+    var syncMap = loadJSON(KEYS.TERM_SYNC, {});
+    var existingBucket = Array.isArray(syncMap[codeKey]) ? syncMap[codeKey] : [];
+
+    var seen = {};
+    var merged = [];
+
+    function pushUnique(r) {
+      if (!r) return;
+      var rCode = String(r.terminalCode || codeKey).trim();
+      if (rCode !== codeKey) return;
+      var k = [r.date || "", r.time || "", r.role || "", r.id || "", (r.name || "").toLowerCase(), r.status || ""].join("|");
+      if (!seen[k]) {
+        seen[k] = true;
+        merged.push(Object.assign({}, r, { terminalCode: codeKey }));
+      }
+    }
+
+    state.records.forEach(pushUnique);
+    existingBucket.forEach(pushUnique);
+
+    syncMap[codeKey] = merged;
+    saveJSON(KEYS.TERM_SYNC, syncMap);
+
+    var others = state.records.filter(function (r) {
+      return String(r.terminalCode || codeKey).trim() !== codeKey;
+    });
+    state.records = merged.concat(others);
+    saveJSON(KEYS.RECORDS, state.records);
+  }
+
   function recordEntry(entryObj) {
     var now = new Date();
+    var activeCode = getActiveTerminalCode();
     var rec = {
       date: getDateStamp(now), time: getTimeStamp(now),
       role: entryObj.role, name: formatFormalName(entryObj.name),
       id: entryObj.id || "VISITOR", status: entryObj.status,
-      terminal: state.terminal ? state.terminal.name : "Desk"
+      terminal: state.terminal ? state.terminal.name : "Desk",
+      terminalCode: activeCode
     };
     state.records.unshift(rec);
-    saveJSON(KEYS.RECORDS, state.records);
+    syncRecordsByTerminalCode(activeCode);
+    pushRecordToCloud(rec, activeCode);
     renderLogbookRecords();
     return rec;
   }
@@ -2010,7 +2111,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var cooldownMs = state.scanCooldownSec * 1000;
     if (cooldownMs > 0 && state.recentScanCache[personOrCodeKey] && (nowScanMs - state.recentScanCache[personOrCodeKey]) < cooldownMs) {
       var waitSec = Math.ceil((cooldownMs - (nowScanMs - state.recentScanCache[personOrCodeKey])) / 1000);
-      showBanner(banner, "alert-warn", "<b>Cooldown Active (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> was already scanned. Wait <b>" + waitSec + "s</b> before scanning again.");
+      var cdMsg = "<b>Cooldown Active (" + state.scanCooldownSec + "s):</b> <b>" + escapeHtml(name) + "</b> was already scanned. Wait <b>" + waitSec + "s</b> before scanning again.";
+      if (banner.innerHTML !== cdMsg || !banner.classList.contains("show")) {
+        showBanner(banner, "alert-warn", cdMsg);
+      }
       return;
     }
     state.recentScanCache[personOrCodeKey] = nowScanMs;
@@ -2230,7 +2334,112 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     document.getElementById("btnGenEventQr").click();
   }
 
-  if (state.lastMode === "verify" && state.terminal) showScreen("verify", false);
+  var inpCloudDbUrl = document.getElementById("inpCloudDbUrl");
+  var settingsCloudStatus = document.getElementById("settingsCloudStatus");
+  var cloudDbUrl = loadJSON(KEYS.CLOUD_URL, "");
+
+  function sanitizeCloudBaseUrl(raw) {
+    var u = String(raw || "").trim().replace(/\/+$/, "");
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    return u;
+  }
+
+  function safeTerminalPathKey(codeVal) {
+    return encodeURIComponent(String(codeVal || "").trim() || "default");
+  }
+
+  function updateCloudStatusLabel(msg) {
+    if (!settingsCloudStatus) return;
+    if (msg) {
+      settingsCloudStatus.textContent = msg;
+      return;
+    }
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base) {
+      settingsCloudStatus.textContent = "Not Configured (Local Only)";
+    } else if (!navigator.onLine) {
+      settingsCloudStatus.textContent = "Queued Offline (Will Sync Online)";
+    } else {
+      settingsCloudStatus.textContent = "Connected (" + base.replace(/^https?:\/\//, "") + ")";
+    }
+  }
+
+  function pushRecordToCloud(rec, termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !rec || !navigator.onLine) return;
+    var recId = [rec.date || "", rec.time || "", rec.role || "", rec.id || "", (rec.name || "").toLowerCase(), rec.status || ""].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("r_" + Date.now());
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records/" + recId + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({}, rec, { terminalCode: codeKey }))
+    }).then(function () {
+      updateCloudStatusLabel("Synced");
+    }).catch(function () {
+      updateCloudStatusLabel("Sync Error (Saved Locally)");
+    });
+  }
+
+  async function pullAndMergeCloudRecords(termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey) {
+      updateCloudStatusLabel();
+      return;
+    }
+    if (!navigator.onLine) {
+      updateCloudStatusLabel("Offline (Local Records Active)");
+      return;
+    }
+    try {
+      var res = await fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/records.json");
+      if (!res.ok) {
+        updateCloudStatusLabel("Cloud HTTP " + res.status);
+        return;
+      }
+      var data = await res.json();
+      if (data && typeof data === "object") {
+        var cloudList = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
+        cloudList.forEach(function (item) {
+          if (item && typeof item === "object") {
+            state.records.unshift(Object.assign({}, item, { terminalCode: codeKey }));
+          }
+        });
+        syncRecordsByTerminalCode(codeKey);
+        renderLogbookRecords();
+      }
+      updateCloudStatusLabel("Synced");
+    } catch (e) {
+      updateCloudStatusLabel("Offline / Unreachable (Local Active)");
+    }
+  }
+
+  if (inpCloudDbUrl) {
+    inpCloudDbUrl.value = cloudDbUrl || "";
+  }
+  var btnSaveCloudUrl = document.getElementById("btnSaveCloudUrl");
+  if (btnSaveCloudUrl) {
+    btnSaveCloudUrl.addEventListener("click", function () {
+      cloudDbUrl = sanitizeCloudBaseUrl(inpCloudDbUrl ? inpCloudDbUrl.value : "");
+      if (inpCloudDbUrl) inpCloudDbUrl.value = cloudDbUrl;
+      saveJSON(KEYS.CLOUD_URL, cloudDbUrl);
+      updateCloudStatusLabel();
+      pullAndMergeCloudRecords(getActiveTerminalCode());
+    });
+  }
+  var btnClearCloudUrl = document.getElementById("btnClearCloudUrl");
+  if (btnClearCloudUrl) {
+    btnClearCloudUrl.addEventListener("click", function () {
+      cloudDbUrl = "";
+      if (inpCloudDbUrl) inpCloudDbUrl.value = "";
+      saveJSON(KEYS.CLOUD_URL, "");
+      updateCloudStatusLabel();
+    });
+  }
+  updateCloudStatusLabel();
+
+  if (state.lastMode === "verify" && state.terminal) { showScreen("verify", false); pullAndMergeCloudRecords(getActiveTerminalCode()); }
   else if (state.lastMode === "entry" && state.profile) showScreen("entry", false);
 })();
 </script>
