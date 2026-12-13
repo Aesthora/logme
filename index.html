@@ -1799,6 +1799,54 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     el.innerHTML = html;
   }
 
+  function normalizeEventKeyForSync(titleOrCode) {
+    var raw = String(titleOrCode || "campus-event").trim().toLowerCase();
+    var m = /^event \((evt-\d+)\)$/i.exec(raw);
+    if (m) return m[1].toLowerCase();
+    return raw.replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "campus_event";
+  }
+
+  function pushEventAttendeeToCloud(evItem) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base || !evItem || !navigator.onLine) return;
+    var evKey = normalizeEventKeyForSync(evItem.title);
+    var attKey = [evItem.date || "", evItem.id || "", (evItem.attendee || "").toLowerCase()].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("a_" + Date.now());
+    fetch(base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(evItem)
+    }).catch(function () {});
+  }
+
+  async function pullEventAttendeesFromCloud(titleOrCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (!base || !navigator.onLine) return;
+    var evKey = normalizeEventKeyForSync(titleOrCode);
+    try {
+      var res = await fetch(base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees.json");
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!data || typeof data !== "object") return;
+      var list = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
+      var added = false;
+      list.forEach(function (item) {
+        if (!item || !item.attendee) return;
+        var exists = state.eventLogs.some(function (x) {
+          return x.date === item.date && (x.attendee || "").toLowerCase() === (item.attendee || "").toLowerCase() && (x.id || "") === (item.id || "");
+        });
+        if (!exists) {
+          state.eventLogs.unshift(item);
+          added = true;
+        }
+      });
+      if (added) {
+        saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+        renderEventHistory();
+        renderEventScannersForCurrentEvent();
+      }
+    } catch (e) {}
+  }
+
   function logEventAttendance(title) {
     var banner = document.getElementById("eventScanBanner"), now = new Date();
     var dateStr = getDateStamp(now), timeStr = getTimeStamp(now);
@@ -1810,12 +1858,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var attName = state.profile ? formatFormalName(state.profile.name) : "Unset Profile";
     var attId = state.profile ? state.profile.id : "N/A";
     var isTyped = /^Event \(EVT-/i.test(title) || (/^Event \(/i.test(title) && title.indexOf("QR") === -1);
-    state.eventLogs.unshift({
+    var evEntry = {
       date: dateStr, time: timeStr, title: title,
       attendee: attName,
       id: attId
-    });
+    };
+    state.eventLogs.unshift(evEntry);
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+    pushEventAttendeeToCloud(evEntry);
 
     var activeEvCode = getActiveTerminalCode();
     state.records.unshift({
@@ -2131,8 +2181,14 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return;
     }
     var name = formatFormalName(rawName);
-    if (Math.abs(Math.floor(Date.now() / 10000) - win) > 2) {
+    var curWin = Math.floor(Date.now() / 10000);
+    if (Math.abs(curWin - win) > 1) {
       showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.");
+      return;
+    }
+    state.usedQrPayloads = state.usedQrPayloads || {};
+    if (state.usedQrPayloads[trimmed]) {
+      showBanner(banner, "alert-err", "<b>Recycled QR Blocked:</b> This exact QR code has already been used.");
       return;
     }
     var personOrCodeKey = role + "|" + idVal + "|" + name.toLowerCase();
@@ -2150,6 +2206,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       }
       return;
     }
+    state.usedQrPayloads[trimmed] = nowScanMs;
     state.lastScannedPersonKey = personOrCodeKey;
     state.recentScanCache[personOrCodeKey] = nowScanMs;
 
@@ -2202,8 +2259,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function renderEventScannersForCurrentEvent() {
     var listEl = document.getElementById("eventScannersList"), sumEl = document.getElementById("eventScannersSummary");
     if (!listEl || !sumEl) return;
-    var curTitle = (document.getElementById("outEventTitle").textContent || "").trim().toLowerCase();
-    var curCode = (document.getElementById("outEventCode").textContent || "").trim().toLowerCase();
+    var curTitleRaw = (document.getElementById("outEventTitle").textContent || "").trim();
+    var curCodeRaw = (document.getElementById("outEventCode").textContent || "").trim();
+    var curTitle = curTitleRaw.toLowerCase();
+    var curCode = curCodeRaw.toLowerCase();
     var matching = state.eventLogs.filter(function (row) {
       var rTitle = String(row.title || "").toLowerCase();
       if (!curTitle && !curCode) return true;
@@ -2260,8 +2319,20 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       syncEventQrVisuals("LOGME-EVENT|v1|" + base + "|" + makeChecksum(base), title);
     }
     renderEventScannersForCurrentEvent();
+    pullEventAttendeesFromCloud(title);
+    pullEventAttendeesFromCloud(makeShortEventCode(title));
     saveJSON(KEYS.EVENT_QR, { title: title, mode: state.eventQrMode });
   });
+
+  setInterval(function () {
+    var evOut = document.getElementById("eventQrOutput");
+    if (evOut && evOut.style.display !== "none" && navigator.onLine) {
+      var t = (document.getElementById("outEventTitle").textContent || "").trim();
+      var c = (document.getElementById("outEventCode").textContent || "").trim();
+      if (t) pullEventAttendeesFromCloud(t);
+      if (c) pullEventAttendeesFromCloud(c);
+    }
+  }, 4000);
 
   document.getElementById("btnCloseEventQr").addEventListener("click", function () {
     document.getElementById("eventQrOutput").style.display = "none";
