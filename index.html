@@ -785,6 +785,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btnPolicyToggle">Policy: Strict Block</button>
         </div>
+        <div id="attachedRegistryBox" style="margin-top:12px;padding:10px 12px;border-radius:14px;background:rgba(4,6,11,0.72);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="min-width:0;">
+            <div style="font-size:0.68rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--mut);">Attached File</div>
+            <div id="attachedRegistryName" style="font-size:0.86rem;font-weight:700;color:var(--ice);font-family:ui-monospace,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">None attached</div>
+          </div>
+          <span class="badge badge-sky" id="registrySyncBadge">Local</span>
+        </div>
         <div class="stat-strip" style="margin-top:12px;">
           <div class="mini-stat"><b id="cntStudents">0</b><span>Students</span></div>
           <div class="mini-stat"><b id="cntInstructors">0</b><span>Instructors</span></div>
@@ -792,10 +799,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <label class="btn btn-primary btn-sm file-btn-wrap">
-            <span>Upload File</span>
+            <span id="btnAttachLabel">Attach File</span>
             <input type="file" id="fileCombinedRegistry" accept=".xlsx,.csv,.txt" />
           </label>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnToggleRegistryList">Show List</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnDetachRegistry">Detach</button>
         </div>
+        <div id="registryEntriesList" style="display:none;margin-top:12px;"></div>
         <div class="alert-banner" id="registryBanner"></div>
       </div>
 
@@ -1443,7 +1453,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     profile: loadedProfile,
     eventLogs: loadJSON(KEYS.EVENT_LOGS, []),
     terminal: loadJSON(KEYS.TERMINAL, null),
-    registry: loadJSON(KEYS.REGISTRY, { students: {}, instructors: {} }),
+    registry: loadJSON(KEYS.REGISTRY, { students: {}, instructors: {}, fileName: "", updatedAt: 0 }),
     records: loadJSON(KEYS.RECORDS, []),
     strictBlock: loadJSON(KEYS.POLICY, true),
     maskIds: loadJSON(KEYS.MASK, true),
@@ -1594,6 +1604,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     renderLogbookRecords();
     syncTerminalCodeBadge();
     pullAndMergeCloudRecords(getActiveTerminalCode());
+    pullAndMergeCloudRegistry(getActiveTerminalCode());
   }
 
   window.addEventListener("storage", function (e) {
@@ -2013,6 +2024,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     renderTerminalState();
     syncTerminalCodeBadge();
     pullAndMergeCloudRecords(entered);
+    pullAndMergeCloudRegistry(entered);
   });
 
   function renderTerminalState() {
@@ -2027,12 +2039,114 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     updateRegistryStats(); updatePolicyButtons(); renderLogbookRecords();
   }
 
+  var registryListVisible = false;
+
+  function pushRegistryToCloud(regObj, termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    var badge = document.getElementById("registrySyncBadge");
+    if (!base || !codeKey || !navigator.onLine) {
+      if (badge) { badge.textContent = "Local"; badge.className = "badge badge-amber"; }
+      return;
+    }
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/registry.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(regObj || { students: {}, instructors: {}, fileName: "", updatedAt: Date.now() })
+    }).then(function (r) {
+      if (badge) {
+        if (r.ok) { badge.textContent = "Synced"; badge.className = "badge badge-sky"; }
+        else { badge.textContent = "Cloud Err"; badge.className = "badge badge-amber"; }
+      }
+    }).catch(function () {
+      if (badge) { badge.textContent = "Offline"; badge.className = "badge badge-amber"; }
+    });
+  }
+
+  async function pullAndMergeCloudRegistry(termCode) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(termCode || getActiveTerminalCode() || "").trim();
+    var badge = document.getElementById("registrySyncBadge");
+    if (!base || !codeKey || !navigator.onLine) {
+      if (badge) { badge.textContent = "Local"; badge.className = "badge badge-amber"; }
+      return;
+    }
+    try {
+      var res = await fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/registry.json");
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!data || typeof data !== "object") return;
+      var remoteUpdated = Number(data.updatedAt || 0);
+      var localUpdated = Number((state.registry && state.registry.updatedAt) || 0);
+      if (remoteUpdated > localUpdated) {
+        state.registry = {
+          students: data.students && typeof data.students === "object" ? data.students : {},
+          instructors: data.instructors && typeof data.instructors === "object" ? data.instructors : {},
+          fileName: String(data.fileName || ""),
+          updatedAt: remoteUpdated
+        };
+        saveJSON(KEYS.REGISTRY, state.registry);
+        updateRegistryStats();
+      }
+      if (badge) { badge.textContent = "Synced"; badge.className = "badge badge-sky"; }
+    } catch (e) {}
+  }
+
+  function renderRegistryEntriesList() {
+    var listEl = document.getElementById("registryEntriesList");
+    if (!listEl) return;
+    if (!registryListVisible) { listEl.style.display = "none"; return; }
+    listEl.style.display = "block";
+    var sMap = (state.registry && state.registry.students) || {};
+    var iMap = (state.registry && state.registry.instructors) || {};
+    var items = [];
+    Object.keys(sMap).forEach(function (id) { items.push({ role: "STUDENT", id: id, name: sMap[id] }); });
+    Object.keys(iMap).forEach(function (id) { items.push({ role: "INSTRUCTOR", id: id, name: iMap[id] }); });
+    if (!items.length) {
+      listEl.innerHTML = '<div class="empty-note">No masterlist file attached yet.</div>';
+      return;
+    }
+    var html = "";
+    items.forEach(function (it) {
+      html += '<div class="log-item"><div class="log-main"><div class="log-name">' + escapeHtml(it.name) + '</div><div class="log-meta">' + escapeHtml(it.role) + ' &middot; ID: ' + escapeHtml(it.id) + '</div></div><span class="badge badge-sky">' + escapeHtml(it.role === "INSTRUCTOR" ? "Staff" : "Student") + '</span></div>';
+    });
+    listEl.innerHTML = html;
+  }
+
   function updateRegistryStats() {
+    state.registry = state.registry || { students: {}, instructors: {}, fileName: "", updatedAt: 0 };
     var sCount = Object.keys(state.registry.students || {}).length, iCount = Object.keys(state.registry.instructors || {}).length;
     document.getElementById("cntStudents").textContent = String(sCount);
     document.getElementById("cntInstructors").textContent = String(iCount);
     document.getElementById("cntTotalReg").textContent = String(sCount + iCount);
+    var nameEl = document.getElementById("attachedRegistryName");
+    var attachLbl = document.getElementById("btnAttachLabel");
+    if (nameEl) {
+      if (state.registry.fileName) nameEl.textContent = state.registry.fileName;
+      else if (sCount + iCount > 0) nameEl.textContent = "Imported Masterlist (" + (sCount + iCount) + " IDs)";
+      else nameEl.textContent = "None attached";
+    }
+    if (attachLbl) attachLbl.textContent = (state.registry.fileName || (sCount + iCount > 0)) ? "Replace File" : "Attach File";
+    renderRegistryEntriesList();
   }
+
+  function detachRegistryFile() {
+    state.registry = { students: {}, instructors: {}, fileName: "", updatedAt: Date.now() };
+    saveJSON(KEYS.REGISTRY, state.registry);
+    updateRegistryStats();
+    pushRegistryToCloud(state.registry, getActiveTerminalCode());
+    showBanner(document.getElementById("registryBanner"), "alert-warn", "<b>Detached:</b> Masterlist file detached and cleared locally and in cloud sync.");
+  }
+
+  document.getElementById("btnToggleRegistryList").addEventListener("click", function () {
+    registryListVisible = !registryListVisible;
+    document.getElementById("btnToggleRegistryList").textContent = registryListVisible ? "Hide List" : "Show List";
+    renderRegistryEntriesList();
+  });
+
+  document.getElementById("btnDetachRegistry").addEventListener("click", function () {
+    detachRegistryFile();
+  });
 
   function updatePolicyButtons() {
     document.getElementById("btnPolicyToggle").textContent = state.strictBlock ? "Policy: Strict Block" : "Policy: Flag Unregistered";
@@ -2050,21 +2164,30 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var banner = document.getElementById("registryBanner");
     if (!file) return;
     try {
-      var nameLower = file.name.toLowerCase(), addedStudents = 0, addedInstructors = 0;
+      var freshStudents = {}, freshInstructors = {}, addedStudents = 0, addedInstructors = 0;
+      var nameLower = file.name.toLowerCase();
       if (nameLower.endsWith(".xlsx")) {
         var sheets = await extractXlsxSheets(await file.arrayBuffer());
         sheets.forEach(function (matrix) {
           var parsed = extractPairsFromMatrix(matrix, forcedRole);
-          Object.keys(parsed.students).forEach(function (id) { state.registry.students[id] = parsed.students[id]; addedStudents++; });
-          Object.keys(parsed.instructors).forEach(function (id) { state.registry.instructors[id] = parsed.instructors[id]; addedInstructors++; });
+          Object.keys(parsed.students).forEach(function (id) { freshStudents[id] = parsed.students[id]; addedStudents++; });
+          Object.keys(parsed.instructors).forEach(function (id) { freshInstructors[id] = parsed.instructors[id]; addedInstructors++; });
         });
       } else {
         var parsedCsv = extractPairsFromMatrix(parseCsvText(await file.text()), forcedRole);
-        Object.keys(parsedCsv.students).forEach(function (id) { state.registry.students[id] = parsedCsv.students[id]; addedStudents++; });
-        Object.keys(parsedCsv.instructors).forEach(function (id) { state.registry.instructors[id] = parsedCsv.instructors[id]; addedInstructors++; });
+        Object.keys(parsedCsv.students).forEach(function (id) { freshStudents[id] = parsedCsv.students[id]; addedStudents++; });
+        Object.keys(parsedCsv.instructors).forEach(function (id) { freshInstructors[id] = parsedCsv.instructors[id]; addedInstructors++; });
       }
-      saveJSON(KEYS.REGISTRY, state.registry); updateRegistryStats();
-      showBanner(banner, "alert-ok", "<b>Masterlist Updated:</b> Loaded <b>" + addedStudents + "</b> student(s) and <b>" + addedInstructors + "</b> instructor(s) from <b>" + escapeHtml(file.name) + "</b>.");
+      state.registry = {
+        students: freshStudents,
+        instructors: freshInstructors,
+        fileName: file.name,
+        updatedAt: Date.now()
+      };
+      saveJSON(KEYS.REGISTRY, state.registry);
+      updateRegistryStats();
+      pushRegistryToCloud(state.registry, getActiveTerminalCode());
+      showBanner(banner, "alert-ok", "<b>File Attached &amp; Synced:</b> <b>" + escapeHtml(file.name) + "</b> (" + addedStudents + " student(s), " + addedInstructors + " instructor(s)).");
     } catch (err) {
       showBanner(banner, "alert-err", "<b>Import Failed:</b> " + escapeHtml(err.message || "Could not read file."));
     }
@@ -2576,6 +2699,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   setInterval(function () {
     if (state.terminal && navigator.onLine) {
       pullActiveEventQrFromCloud();
+      pullAndMergeCloudRegistry(getActiveTerminalCode());
     }
   }, 3000);
 
