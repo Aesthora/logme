@@ -808,16 +808,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <label class="btn btn-primary btn-sm file-btn-wrap">
-            <span>Upload Combined (.xlsx / .csv)</span>
+            <span>Upload File</span>
             <input type="file" id="fileCombinedRegistry" accept=".xlsx,.csv,.txt" />
-          </label>
-          <label class="btn btn-secondary btn-sm file-btn-wrap">
-            <span>+ Students File</span>
-            <input type="file" id="fileStudentsOnly" accept=".xlsx,.csv,.txt" />
-          </label>
-          <label class="btn btn-secondary btn-sm file-btn-wrap">
-            <span>+ Instructors File</span>
-            <input type="file" id="fileInstructorsOnly" accept=".xlsx,.csv,.txt" />
           </label>
         </div>
         <div class="alert-banner" id="registryBanner"></div>
@@ -2085,8 +2077,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }
 
   document.getElementById("fileCombinedRegistry").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], null); e.target.value = ""; });
-  document.getElementById("fileStudentsOnly").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], "STUDENT"); e.target.value = ""; });
-  document.getElementById("fileInstructorsOnly").addEventListener("change", function (e) { handleRegistryUpload(e.target.files[0], "INSTRUCTOR"); e.target.value = ""; });
 
   function evaluateMembership(role, idVal) {
     if (role === "VISITOR") return { ok: true, status: "Visitor" };
