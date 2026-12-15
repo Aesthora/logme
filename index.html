@@ -1815,48 +1815,55 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var base = sanitizeCloudBaseUrl(cloudDbUrl);
     if (!base || !evItem || !navigator.onLine) return;
     var termCode = String(evItem.terminalCode || getActiveTerminalCode() || "").trim();
-    if (!termCode) return;
     var evKey = normalizeEventKeyForSync(evItem.title);
     var attKey = [evItem.date || "", evItem.id || "", (evItem.attendee || "").toLowerCase()].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("a_" + Date.now());
     var payload = JSON.stringify(Object.assign({}, evItem, { terminalCode: termCode }));
-    fetch(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
+    fetch(base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: payload
     }).catch(function () {});
+    if (termCode) {
+      fetch(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: payload
+      }).catch(function () {});
+    }
   }
 
   async function pullEventAttendeesFromCloud(titleOrCode) {
     var base = sanitizeCloudBaseUrl(cloudDbUrl);
     if (!base || !navigator.onLine) return;
     var termCode = String(getActiveTerminalCode() || "").trim();
-    if (!termCode) return;
     var evKey = normalizeEventKeyForSync(titleOrCode);
-    var url = base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees.json";
+    var urls = [base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees.json"];
+    if (termCode) {
+      urls.push(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees.json");
+    }
     try {
-      var res = await fetch(url);
-      if (!res.ok) return;
-      var data = await res.json();
-      if (!data || typeof data !== "object") return;
-      var list = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
       var added = false;
-      list.forEach(function (item) {
-        if (!item || !item.attendee) return;
-        var itemTerm = String(item.terminalCode || termCode).trim();
-        if (itemTerm !== termCode) return;
-        var mergedItem = Object.assign({}, item, { terminalCode: termCode });
-        var exists = state.eventLogs.some(function (x) {
-          return String(x.terminalCode || termCode) === termCode &&
-            x.date === mergedItem.date &&
-            String(x.title || "").toLowerCase() === String(mergedItem.title || "").toLowerCase() &&
-            (x.attendee || "").toLowerCase() === (mergedItem.attendee || "").toLowerCase() &&
-            (x.id || "") === (mergedItem.id || "");
+      for (var u = 0; u < urls.length; u++) {
+        var res = await fetch(urls[u]);
+        if (!res.ok) continue;
+        var data = await res.json();
+        if (!data || typeof data !== "object") continue;
+        var list = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
+        list.forEach(function (item) {
+          if (!item || !item.attendee) return;
+          var mergedItem = Object.assign({}, item, { terminalCode: termCode || String(item.terminalCode || "") });
+          var exists = state.eventLogs.some(function (x) {
+            return x.date === mergedItem.date &&
+              String(x.title || "").toLowerCase() === String(mergedItem.title || "").toLowerCase() &&
+              (x.attendee || "").toLowerCase() === (mergedItem.attendee || "").toLowerCase() &&
+              (x.id || "") === (mergedItem.id || "");
+          });
+          if (!exists) {
+            state.eventLogs.unshift(mergedItem);
+            added = true;
+          }
         });
-        if (!exists) {
-          state.eventLogs.unshift(mergedItem);
-          added = true;
-        }
-      });
+      }
       if (added) {
         saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
         renderEventHistory();
@@ -2394,15 +2401,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     if (!listEl || !sumEl) return;
     var curTitleRaw = (document.getElementById("outEventTitle").textContent || "").trim();
     var curTitle = curTitleRaw.toLowerCase();
-    var activeCode = String(getActiveTerminalCode() || "").trim();
     var matching = state.eventLogs.filter(function (row) {
-      var rowCode = String(row.terminalCode || "").trim();
-      if (activeCode && rowCode && rowCode !== activeCode) return false;
       var rTitle = String(row.title || "").toLowerCase();
-      if (!curTitle && !curCode) return true;
-      var titleMatch = curTitle && (rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1);
-      var codeMatch = curCode && (rTitle.indexOf(curCode) !== -1 || (curCode.indexOf("evt-") === 0 && rTitle.indexOf(curCode.slice(4)) !== -1));
-      return Boolean(titleMatch || codeMatch);
+      if (!curTitle) return true;
+      return rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1;
     });
     sumEl.textContent = matching.length + " attendee" + (matching.length === 1 ? "" : "s") + " recorded for this event.";
     if (!matching.length) {
@@ -2423,10 +2425,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function exportCurrentEventCsv(curTitle) {
     var targetTitle = String(curTitle || (document.getElementById("outEventTitle").textContent || "")).trim();
     var lowerTitle = targetTitle.toLowerCase();
-    var activeCode = String(getActiveTerminalCode() || "").trim();
     var matching = state.eventLogs.filter(function (row) {
-      var rowCode = String(row.terminalCode || "").trim();
-      if (activeCode && rowCode && rowCode !== activeCode) return false;
       if (!lowerTitle) return true;
       var rTitle = String(row.title || "").toLowerCase();
       return rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1;
