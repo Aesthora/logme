@@ -781,7 +781,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         <div class="row-between">
           <div>
             <h3 class="card-title">Excel / CSV Masterlist Registry</h3>
-            <p class="card-sub" style="margin-bottom:0;">Supports side-by-side STUDENTS (A:B) &amp; INSTRUCTOR (E:F) or separate files.</p>
+            <p class="card-sub" style="margin-bottom:0;">Supports NAME / ROLE / ID columns, ID / NAME columns, or side-by-side STUDENTS &amp; INSTRUCTOR blocks.</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btnPolicyToggle">Policy: Strict Block</button>
         </div>
@@ -1327,55 +1327,76 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     return allSheets;
   }
 
-  function normalizeId(raw) { return String(raw || "").trim().toUpperCase().replace(/\s+/g, ""); }
+  function normalizeId(raw) {
+    var s = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (/^\d+\.0+$/.test(s)) s = s.replace(/\.0+$/, "");
+    return s;
+  }
 
   function extractPairsFromMatrix(matrix, forcedRole) {
     var students = {}, instructors = {};
     if (!matrix || !matrix.length) return { students: students, instructors: instructors };
-    var blockDefs = [];
-    for (var r = 0; r < Math.min(8, matrix.length); r++) {
-      var row = matrix[r] || [];
-      for (var c = 0; c < row.length; c++) {
-        var cell = (row[c] || "").toLowerCase();
-        if (cell.indexOf("student") !== -1 && cell.indexOf("id") === -1) blockDefs.push({ role: "STUDENT", startCol: c, headerRow: r });
-        else if ((cell.indexOf("instructor") !== -1 || cell.indexOf("faculty") !== -1 || cell.indexOf("staff") !== -1) && cell.indexOf("id") === -1) blockDefs.push({ role: "INSTRUCTOR", startCol: c, headerRow: r });
-      }
-    }
-    if (blockDefs.length >= 2 && !forcedRole) {
-      for (var b = 0; b < blockDefs.length; b++) {
-        var bd = blockDefs[b], idCol = bd.startCol, nameCol = bd.startCol + 1, startRow = bd.headerRow + 1;
-        var subRow = matrix[startRow] || [];
-        if (((subRow[idCol] || "").toLowerCase().indexOf("id") !== -1) || ((subRow[nameCol] || "").toLowerCase().indexOf("name") !== -1)) startRow++;
-        for (var rr = startRow; rr < matrix.length; rr++) {
-          var rData = matrix[rr] || [], idVal = normalizeId(rData[idCol]), nameVal = formatFormalName(rData[nameCol]);
-          if (!idVal && !nameVal) continue;
-          if (/^(id|student\s*id|instructor\s*id|no\.?)$/i.test(idVal)) continue;
-          if (idVal) {
-            if (bd.role === "INSTRUCTOR") instructors[idVal] = nameVal || "Instructor";
-            else students[idVal] = nameVal || "Student";
-          }
-        }
-      }
-      return { students: students, instructors: instructors };
-    }
+
+    var hasExplicitHeader = false;
     var idColIdx = 0, nameColIdx = 1, roleColIdx = -1, dataStart = 0;
-    for (var hr = 0; hr < Math.min(5, matrix.length); hr++) {
+    for (var hr = 0; hr < Math.min(8, matrix.length); hr++) {
       var hRow = matrix[hr] || [], foundHeader = false;
       for (var hc = 0; hc < hRow.length; hc++) {
-        var hVal = (hRow[hc] || "").toLowerCase();
-        if (/^(id|student\s*id|id\s*number|emp\s*id|instructor\s*id)$/.test(hVal)) { idColIdx = hc; foundHeader = true; }
-        else if (/^(name|full\s*name|student\s*name|instructor\s*name)$/.test(hVal)) { nameColIdx = hc; foundHeader = true; }
-        else if (/^(role|type|category)$/.test(hVal)) { roleColIdx = hc; foundHeader = true; }
+        var hVal = String(hRow[hc] || "").trim().toLowerCase();
+        if (/^(id|student\s*id|id\s*number|id\s*no\.?|emp\s*id|employee\s*id|instructor\s*id|staff\s*id)$/.test(hVal)) { idColIdx = hc; foundHeader = true; }
+        else if (/^(name|full\s*name|student\s*name|instructor\s*name|member\s*name)$/.test(hVal)) { nameColIdx = hc; foundHeader = true; }
+        else if (/^(role|type|category|position|classification)$/.test(hVal)) { roleColIdx = hc; foundHeader = true; }
       }
-      if (foundHeader) { dataStart = hr + 1; break; }
+      if (foundHeader) { hasExplicitHeader = true; dataStart = hr + 1; break; }
     }
+
+    if (!hasExplicitHeader && !forcedRole) {
+      var blockDefs = [];
+      for (var r = 0; r < Math.min(8, matrix.length); r++) {
+        var row = matrix[r] || [];
+        for (var c = 0; c < row.length; c++) {
+          var cell = String(row[c] || "").trim().toLowerCase();
+          if (cell.indexOf("student") !== -1 && cell.indexOf("id") === -1) blockDefs.push({ role: "STUDENT", startCol: c, headerRow: r });
+          else if ((cell.indexOf("instructor") !== -1 || cell.indexOf("faculty") !== -1 || cell.indexOf("staff") !== -1) && cell.indexOf("id") === -1) blockDefs.push({ role: "INSTRUCTOR", startCol: c, headerRow: r });
+        }
+      }
+      if (blockDefs.length >= 2) {
+        for (var b = 0; b < blockDefs.length; b++) {
+          var bd = blockDefs[b], idCol = bd.startCol, nameCol = bd.startCol + 1, startRow = bd.headerRow + 1;
+          var subRow = matrix[startRow] || [];
+          var subIdCell = String(subRow[idCol] || "").toLowerCase();
+          var subNameCell = String(subRow[nameCol] || "").toLowerCase();
+          if (subIdCell.indexOf("id") !== -1 || subNameCell.indexOf("name") !== -1) startRow++;
+          if (subIdCell.indexOf("name") !== -1 && subNameCell.indexOf("id") !== -1) {
+            var tmpCol = idCol; idCol = nameCol; nameCol = tmpCol;
+          }
+          for (var rr = startRow; rr < matrix.length; rr++) {
+            var rData = matrix[rr] || [], idVal = normalizeId(rData[idCol]), nameVal = formatFormalName(rData[nameCol]);
+            if (!idVal && !nameVal) continue;
+            if (/^(id|student\s*id|instructor\s*id|no\.?)$/i.test(idVal)) continue;
+            if (idVal) {
+              if (bd.role === "INSTRUCTOR") instructors[idVal] = nameVal || "Instructor";
+              else students[idVal] = nameVal || "Student";
+            }
+          }
+        }
+        return { students: students, instructors: instructors };
+      }
+    }
+
     for (var i = dataStart; i < matrix.length; i++) {
-      var rItem = matrix[i] || [], rawId = normalizeId(rItem[idColIdx]), rawName = formatFormalName(rItem[nameColIdx]);
-      if (!rawId || /^(students?|instructors?|id|name)$/i.test(rawId)) continue;
+      var rItem = matrix[i] || [];
+      var rawId = normalizeId(rItem[idColIdx]);
+      var rawName = formatFormalName(rItem[nameColIdx]);
+      if (!rawId || /^(students?|instructors?|id|name|role)$/i.test(rawId)) continue;
       var targetRole = forcedRole || "STUDENT";
       if (!forcedRole && roleColIdx >= 0) {
-        var rTxt = (rItem[roleColIdx] || "").toLowerCase();
-        if (rTxt.indexOf("inst") !== -1 || rTxt.indexOf("staff") !== -1 || rTxt.indexOf("fac") !== -1) targetRole = "INSTRUCTOR";
+        var rTxt = String(rItem[roleColIdx] || "").trim().toLowerCase();
+        if (rTxt.indexOf("inst") !== -1 || rTxt.indexOf("staff") !== -1 || rTxt.indexOf("fac") !== -1 || rTxt.indexOf("prof") !== -1 || rTxt.indexOf("teach") !== -1) {
+          targetRole = "INSTRUCTOR";
+        } else if (rTxt.indexOf("stud") !== -1) {
+          targetRole = "STUDENT";
+        }
       }
       if (targetRole === "INSTRUCTOR") instructors[rawId] = rawName || "Instructor";
       else students[rawId] = rawName || "Student";
@@ -2056,14 +2077,26 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var sMap = state.registry.students || {}, iMap = state.registry.instructors || {};
     if (!Object.keys(sMap).length && !Object.keys(iMap).length) return { ok: true, status: "Verified" };
     var norm = normalizeId(idVal);
+    var normNoZero = norm.replace(/^0+/, "");
+    function findInMap(mapObj) {
+      if (mapObj[norm]) return mapObj[norm];
+      var keys = Object.keys(mapObj);
+      for (var k = 0; k < keys.length; k++) {
+        var nk = normalizeId(keys[k]);
+        if (nk === norm || (normNoZero && nk.replace(/^0+/, "") === normNoZero)) return mapObj[keys[k]];
+      }
+      return null;
+    }
     if (role === "STUDENT") {
-      if (sMap[norm]) return { ok: true, status: "Verified", regName: sMap[norm] };
-      if (iMap[norm]) return { ok: false, status: "Role Mismatch" };
+      var sHit = findInMap(sMap);
+      if (sHit) return { ok: true, status: "Verified", regName: sHit };
+      if (findInMap(iMap)) return { ok: false, status: "Role Mismatch" };
       return { ok: false, status: "Unregistered" };
     }
     if (role === "INSTRUCTOR") {
-      if (iMap[norm]) return { ok: true, status: "Verified", regName: iMap[norm] };
-      if (sMap[norm]) return { ok: false, status: "Role Mismatch" };
+      var iHit = findInMap(iMap);
+      if (iHit) return { ok: true, status: "Verified", regName: iHit };
+      if (findInMap(sMap)) return { ok: false, status: "Role Mismatch" };
       return { ok: false, status: "Unregistered" };
     }
     return { ok: false, status: "Unregistered" };
