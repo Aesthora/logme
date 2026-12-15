@@ -2183,12 +2183,20 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var name = formatFormalName(rawName);
     var curWin = Math.floor(Date.now() / 10000);
     if (Math.abs(curWin - win) > 1) {
-      showBanner(banner, "alert-err", "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.");
+      var expMsg = "<b>Expired Pass:</b> This QR code is expired. Ask the user to show their live screen.";
+      if (!banner.classList.contains("show") || !banner.classList.contains("alert-err") || banner.innerHTML !== expMsg) {
+        banner.className = "alert-banner alert-err show";
+        banner.innerHTML = expMsg;
+      }
       return;
     }
     state.usedQrPayloads = state.usedQrPayloads || {};
     if (state.usedQrPayloads[trimmed]) {
-      showBanner(banner, "alert-err", "<b>Recycled QR Blocked:</b> This exact QR code has already been used.");
+      var recMsg = "<b>Recycled QR Blocked:</b> This exact QR code has already been used.";
+      if (!banner.classList.contains("show") || !banner.classList.contains("alert-err") || banner.innerHTML !== recMsg) {
+        banner.className = "alert-banner alert-err show";
+        banner.innerHTML = recMsg;
+      }
       return;
     }
     var personOrCodeKey = role + "|" + idVal + "|" + name.toLowerCase();
@@ -2306,22 +2314,39 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     } catch (err) {}
   });
 
-  document.getElementById("btnGenEventQr").addEventListener("click", function () {
-    var title = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
+  function applySyncedEventQrState(evState, fromRemote) {
+    if (!evState || !evState.title) return;
+    var title = String(evState.title).replace(/\|/g, "-");
+    var mode = evState.mode === "ROTATING" ? "ROTATING" : "STATIC";
+    document.getElementById("inpEventTitle").value = title;
+    state.eventQrMode = mode;
+    emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === mode); });
     document.getElementById("outEventTitle").textContent = title;
-    document.getElementById("outEventSub").textContent = state.eventQrMode === "ROTATING" ? "10-Second Anti-Proxy Rotating Event QR" : "Static Event QR · Scan via Log Entry > Scan Event QR";
+    document.getElementById("outEventSub").textContent = mode === "ROTATING" ? "10-Second Anti-Proxy Rotating Event QR" : "Static Event QR · Scan via Log Entry > Scan Event QR";
     document.getElementById("outEventCode").textContent = makeShortEventCode(title);
     document.getElementById("eventQrOutput").style.display = "block";
     btnFullscreenEventQr.style.display = "inline-flex";
     state.lastEventQrWindow = -1;
-    if (state.eventQrMode === "STATIC") {
+    if (mode === "STATIC") {
       var base = "STATIC|" + title;
       syncEventQrVisuals("LOGME-EVENT|v1|" + base + "|" + makeChecksum(base), title);
+    } else {
+      var win = Math.floor(Date.now() / 10000);
+      var rBase = "ROT|" + win + "|" + title;
+      syncEventQrVisuals("LOGME-EVENT|v1|" + rBase + "|" + makeChecksum(rBase), title);
     }
     renderEventScannersForCurrentEvent();
     pullEventAttendeesFromCloud(title);
     pullEventAttendeesFromCloud(makeShortEventCode(title));
-    saveJSON(KEYS.EVENT_QR, { title: title, mode: state.eventQrMode });
+    saveJSON(KEYS.EVENT_QR, { title: title, mode: mode, active: true, updatedAt: evState.updatedAt || Date.now() });
+    if (!fromRemote) {
+      pushActiveEventQrToCloud({ title: title, mode: mode, active: true, updatedAt: Date.now() });
+    }
+  }
+
+  document.getElementById("btnGenEventQr").addEventListener("click", function () {
+    var title = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
+    applySyncedEventQrState({ title: title, mode: state.eventQrMode, active: true, updatedAt: Date.now() }, false);
   });
 
   setInterval(function () {
@@ -2339,6 +2364,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     btnFullscreenEventQr.style.display = "none";
     state.latestEventPayload = "";
     try { localStorage.removeItem(KEYS.EVENT_QR); } catch (e) {}
+    pushActiveEventQrToCloud({ active: false, updatedAt: Date.now() });
   });
 
   btnFullscreenEventQr.addEventListener("click", function () {
@@ -2487,6 +2513,47 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === state.eventQrMode); });
     document.getElementById("btnGenEventQr").click();
   }
+
+  function pushActiveEventQrToCloud(evPayloadObj) {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !navigator.onLine) return;
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/active_event_qr.json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(evPayloadObj || { active: false, updatedAt: Date.now() })
+    }).catch(function () {});
+  }
+
+  var lastRemoteEvUpdatedAt = 0;
+  async function pullActiveEventQrFromCloud() {
+    var base = sanitizeCloudBaseUrl(cloudDbUrl);
+    var codeKey = String(getActiveTerminalCode() || "").trim();
+    if (!base || !codeKey || !navigator.onLine) return;
+    try {
+      var res = await fetch(base + "/logme_terminals/" + safeTerminalPathKey(codeKey) + "/active_event_qr.json");
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!data || typeof data !== "object") return;
+      var upd = Number(data.updatedAt || 0);
+      if (upd && upd <= lastRemoteEvUpdatedAt) return;
+      lastRemoteEvUpdatedAt = upd || Date.now();
+      if (data.active === false) {
+        document.getElementById("eventQrOutput").style.display = "none";
+        btnFullscreenEventQr.style.display = "none";
+        state.latestEventPayload = "";
+        try { localStorage.removeItem(KEYS.EVENT_QR); } catch (e) {}
+      } else if (data.active && data.title) {
+        applySyncedEventQrState({ title: data.title, mode: data.mode, active: true, updatedAt: lastRemoteEvUpdatedAt }, true);
+      }
+    } catch (e) {}
+  }
+
+  setInterval(function () {
+    if (state.terminal && navigator.onLine) {
+      pullActiveEventQrFromCloud();
+    }
+  }, 3000);
 
   var inpCloudDbUrl = document.getElementById("inpCloudDbUrl");
   var settingsCloudStatus = document.getElementById("settingsCloudStatus");
