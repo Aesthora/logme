@@ -1723,7 +1723,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       if (win !== state.lastEventQrWindow) {
         state.lastEventQrWindow = win;
         var eTitle = (document.getElementById("inpEventTitle").value.trim() || "Campus Event").replace(/\|/g, "-");
-        var eBase = "ROT|" + win + "|" + eTitle;
+        var hostTerm = String(getActiveTerminalCode() || "").replace(/\|/g, "-").trim();
+        var eBase = "ROT|" + win + "|" + eTitle + "|" + hostTerm;
         syncEventQrVisuals("LOGME-EVENT|v1|" + eBase + "|" + makeChecksum(eBase), eTitle);
       }
     }
@@ -1865,33 +1866,34 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     } catch (e) {}
   }
 
-  function logEventAttendance(title) {
+  function logEventAttendance(title, eventTerminalCode) {
     var banner = document.getElementById("eventScanBanner"), now = new Date();
     var dateStr = getDateStamp(now), timeStr = getTimeStamp(now);
     var attName = state.profile ? formatFormalName(state.profile.name) : "Unset Profile";
     var attId = state.profile ? state.profile.id : "N/A";
     var normAttName = attName.toLowerCase();
     var normAttId = String(attId || "").toUpperCase();
+    var targetTermCode = String(eventTerminalCode || "").trim() || getActiveTerminalCode();
     var myCheckins = loadJSON("logme_my_event_checkins_v1", []);
     var already = myCheckins.some(function (item) {
       return item.date === dateStr &&
         String(item.title || "").toLowerCase() === title.toLowerCase() &&
         String(item.attendee || "").toLowerCase() === normAttName &&
-        String(item.id || "").toUpperCase() === normAttId;
+        String(item.id || "").toUpperCase() === normAttId &&
+        String(item.terminalCode || targetTermCode) === targetTermCode;
     });
     if (already) {
       showBanner(banner, "alert-warn", "<b>Already Checked In:</b> You already logged attendance for <b>" + escapeHtml(title) + "</b> today.");
       return;
     }
-    myCheckins.unshift({ date: dateStr, title: title, attendee: attName, id: attId });
+    myCheckins.unshift({ date: dateStr, title: title, attendee: attName, id: attId, terminalCode: targetTermCode });
     saveJSON("logme_my_event_checkins_v1", myCheckins);
     var isTyped = /^Event \(EVT-/i.test(title) || (/^Event \(/i.test(title) && title.indexOf("QR") === -1);
-    var activeEvCode = getActiveTerminalCode();
     var evEntry = {
       date: dateStr, time: timeStr, title: title,
       attendee: attName,
       id: attId,
-      terminalCode: activeEvCode
+      terminalCode: targetTermCode
     };
     state.eventLogs.unshift(evEntry);
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
@@ -1914,16 +1916,20 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       return;
     }
     if (parts[0] === "LOGME-EVENT" && parts[1] === "v1") {
-      var mode = parts[2], title = "";
+      var mode = parts[2], title = "", qrTermCode = "";
       if (mode === "STATIC" && parts.length === 5) {
         title = parts[3];
         if (makeChecksum("STATIC|" + title) !== parts[4]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Event QR checksum failed."); return; }
-      } else if (mode === "ROT" && parts.length === 6) {
-        var win = parseInt(parts[3], 10); title = parts[4];
-        if (makeChecksum("ROT|" + win + "|" + title) !== parts[5]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed."); return; }
+      } else if (mode === "ROT" && parts.length === 7) {
+        var win = parseInt(parts[3], 10); title = parts[4]; qrTermCode = String(parts[5] || "").trim();
+        if (makeChecksum("ROT|" + win + "|" + title + "|" + qrTermCode) !== parts[6]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed."); return; }
         if (Math.abs(Math.floor(Date.now() / 10000) - win) > 1) { showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code."); return; }
+      } else if (mode === "ROT" && parts.length === 6) {
+        var win6 = parseInt(parts[3], 10); title = parts[4];
+        if (makeChecksum("ROT|" + win6 + "|" + title) !== parts[5]) { showBanner(banner, "alert-err", "<b>Invalid Signature:</b> Rotating Event QR checksum failed."); return; }
+        if (Math.abs(Math.floor(Date.now() / 10000) - win6) > 1) { showBanner(banner, "alert-err", "<b>Expired Event QR:</b> Please scan the live projected QR code."); return; }
       } else { showBanner(banner, "alert-err", "<b>Malformed Event QR:</b> Unrecognized format."); return; }
-      logEventAttendance(title);
+      logEventAttendance(title, qrTermCode);
       return;
     }
     if (/^EVT-\d+$/i.test(trimmed)) {
@@ -2437,7 +2443,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     btnFullscreenEventQr.style.display = "inline-flex";
     state.lastEventQrWindow = -1;
     var win = Math.floor(Date.now() / 10000);
-    var rBase = "ROT|" + win + "|" + title;
+    var hostTerm = String(getActiveTerminalCode() || "").replace(/\|/g, "-").trim();
+    var rBase = "ROT|" + win + "|" + title + "|" + hostTerm;
     syncEventQrVisuals("LOGME-EVENT|v1|" + rBase + "|" + makeChecksum(rBase), title);
     renderEventScannersForCurrentEvent();
     pullEventAttendeesFromCloud(title);
