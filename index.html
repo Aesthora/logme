@@ -1896,21 +1896,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     state.eventLogs.unshift(evEntry);
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
     pushEventAttendeeToCloud(evEntry);
-    state.records.unshift({
-      date: dateStr,
-      time: timeStr,
-      role: state.profile ? state.profile.role : "VISITOR",
-      name: attName,
-      id: attId,
-      status: isTyped ? ("Event Code: " + title) : ("Event Scan: " + title),
-      terminal: state.terminal ? state.terminal.name : "Event Logbook",
-      terminalCode: activeEvCode
-    });
-    syncRecordsByTerminalCode(activeEvCode);
-
     renderEventHistory();
     renderEventScannersForCurrentEvent();
-    renderLogbookRecords();
     showBanner(banner, "alert-ok", "<b>Event Check-In Recorded</b><br/>Event: <b>" + escapeHtml(title) + "</b> &middot; Time: <b>" + timeStr + "</b>");
   }
 
