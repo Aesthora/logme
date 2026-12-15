@@ -2477,14 +2477,15 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
   document.getElementById("btnCloseEventQr").addEventListener("click", function () {
     var curEvTitle = (document.getElementById("outEventTitle").textContent || "").trim();
-var lowerTitle = curEvTitle.toLowerCase();
+    var lowerTitle = curEvTitle.toLowerCase();
+    var activeTermForClose = String(getActiveTerminalCode() || "").trim();
 
     exportCurrentEventCsv(curEvTitle);
 
     if (lowerTitle) {
       state.eventLogs = state.eventLogs.filter(function (row) {
         var rTitle = String(row.title || "").toLowerCase();
-        var titleMatch = lowerTitle && (rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1);
+        var titleMatch = rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1;
         return !titleMatch;
       });
     } else {
@@ -2492,26 +2493,20 @@ var lowerTitle = curEvTitle.toLowerCase();
     }
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
 
-    var activeTermForClose = String(getActiveTerminalCode() || "").trim();
-    if (lowerTitle) {
-      state.eventLogs = state.eventLogs.filter(function (row) {
-        var rowCode = String(row.terminalCode || activeTermForClose || "").trim();
-        if (activeTermForClose && rowCode && rowCode !== activeTermForClose) return true;
-        var rTitle = String(row.title || "").toLowerCase();
-        var titleMatch = lowerTitle && (rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1);
-        return !titleMatch;
-      });
-    }
     var baseUrl = sanitizeCloudBaseUrl(cloudDbUrl);
-    if (baseUrl && navigator.onLine) {
-      var evRoot = activeTermForClose
-        ? (baseUrl + "/logme_terminals/" + safeTerminalPathKey(activeTermForClose) + "/events/")
-        : (baseUrl + "/logme_events/");
-      if (curEvTitle) {
-        var tKey = encodeURIComponent(normalizeEventKeyForSync(curEvTitle));
-        fetch(evRoot + tKey + "/attendees.json", { method: "DELETE" }).catch(function () {});
-        fetch(evRoot + tKey + ".json", { method: "DELETE" }).catch(function () {});
+    if (baseUrl && navigator.onLine && curEvTitle) {
+      var tKey = encodeURIComponent(normalizeEventKeyForSync(curEvTitle));
+      var deleteTargets = [
+        baseUrl + "/logme_events/" + tKey + "/attendees.json",
+        baseUrl + "/logme_events/" + tKey + ".json"
+      ];
+      if (activeTermForClose) {
+        deleteTargets.push(baseUrl + "/logme_terminals/" + safeTerminalPathKey(activeTermForClose) + "/events/" + tKey + "/attendees.json");
+        deleteTargets.push(baseUrl + "/logme_terminals/" + safeTerminalPathKey(activeTermForClose) + "/events/" + tKey + ".json");
       }
+      deleteTargets.forEach(function (delUrl) {
+        fetch(delUrl, { method: "DELETE" }).catch(function () {});
+      });
     }
 
     saveJSON("logme_my_event_checkins_v1", []);
