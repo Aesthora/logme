@@ -737,7 +737,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <h3 class="card-title" style="margin:0;">Generate Event QR Code</h3>
           <button type="button" class="btn btn-secondary btn-sm" id="btnFullscreenEventQr" style="display:none;">Fullscreen QR</button>
         </div>
-        <p class="card-sub">Create a scannable QR code and short Event Code for attendees to scan or use.</p>
+        <p class="card-sub">Create a scannable 10-second rotating Event QR code for attendees to scan.</p>
         <div class="field">
           <label for="inpEventTitle">Event / Session Name</label>
           <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
@@ -753,12 +753,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <div style="font-size:0.76rem;color:var(--mut);margin-top:2px;" id="outEventSub">Static Event QR</div>
           <div class="qr-frame" style="margin:14px auto;">
             <canvas id="eventQrCanvas" width="220" height="220"></canvas>
-          </div>
-          <div class="totp-box" style="text-align:left;">
-            <div>
-              <div class="totp-label">Event Code</div>
-              <div class="totp-code" id="outEventCode">EVT-0000</div>
-            </div>
           </div>
           <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line);text-align:left;">
             <div class="row-between" style="margin-bottom:8px;">
@@ -835,7 +829,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
 
 <div class="qr-fullscreen-backdrop" id="fullscreenQrModal">
   <div style="font-weight:800;font-size:1.3rem;color:var(--txt);text-align:center;" id="fsEventTitle">Event</div>
-  <div style="font-size:0.88rem;color:var(--sky);font-family:monospace;margin-top:4px;text-align:center;" id="fsEventCode">EVT-0000</div>
   <div style="font-size:0.78rem;color:var(--mut);font-family:monospace;margin-top:4px;text-align:center;" id="fsEventTimer">10.0s</div>
   <div class="qr-fullscreen-box" style="margin:18px auto;">
     <canvas id="fullscreenQrCanvas" width="360" height="360"></canvas>
@@ -1700,8 +1693,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     QRCodec.renderToCanvas(eventQrCanvas, payload);
     if (fullscreenQrModal && fullscreenQrModal.classList.contains("open")) {
       document.getElementById("fsEventTitle").textContent = title;
-      document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
-      QRCodec.renderToCanvas(fullscreenQrCanvas, payload);
+        QRCodec.renderToCanvas(fullscreenQrCanvas, payload);
     }
   }
 
@@ -1823,55 +1815,48 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var base = sanitizeCloudBaseUrl(cloudDbUrl);
     if (!base || !evItem || !navigator.onLine) return;
     var termCode = String(evItem.terminalCode || getActiveTerminalCode() || "").trim();
+    if (!termCode) return;
     var evKey = normalizeEventKeyForSync(evItem.title);
     var attKey = [evItem.date || "", evItem.id || "", (evItem.attendee || "").toLowerCase()].join("_").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 90) || ("a_" + Date.now());
     var payload = JSON.stringify(Object.assign({}, evItem, { terminalCode: termCode }));
-    fetch(base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
+    fetch(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: payload
     }).catch(function () {});
-    if (termCode) {
-      fetch(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees/" + attKey + ".json", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: payload
-      }).catch(function () {});
-    }
   }
 
   async function pullEventAttendeesFromCloud(titleOrCode) {
     var base = sanitizeCloudBaseUrl(cloudDbUrl);
     if (!base || !navigator.onLine) return;
     var termCode = String(getActiveTerminalCode() || "").trim();
+    if (!termCode) return;
     var evKey = normalizeEventKeyForSync(titleOrCode);
-    var urls = [base + "/logme_events/" + encodeURIComponent(evKey) + "/attendees.json"];
-    if (termCode) {
-      urls.push(base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees.json");
-    }
+    var url = base + "/logme_terminals/" + safeTerminalPathKey(termCode) + "/events/" + encodeURIComponent(evKey) + "/attendees.json";
     try {
+      var res = await fetch(url);
+      if (!res.ok) return;
+      var data = await res.json();
+      if (!data || typeof data !== "object") return;
+      var list = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
       var added = false;
-      for (var u = 0; u < urls.length; u++) {
-        var res = await fetch(urls[u]);
-        if (!res.ok) continue;
-        var data = await res.json();
-        if (!data || typeof data !== "object") continue;
-        var list = Array.isArray(data) ? data : Object.keys(data).map(function (k) { return data[k]; });
-        list.forEach(function (item) {
-          if (!item || !item.attendee) return;
-          var mergedItem = Object.assign({}, item, { terminalCode: termCode || String(item.terminalCode || "") });
-          var exists = state.eventLogs.some(function (x) {
-            return x.date === mergedItem.date &&
-              String(x.title || "").toLowerCase() === String(mergedItem.title || "").toLowerCase() &&
-              (x.attendee || "").toLowerCase() === (mergedItem.attendee || "").toLowerCase() &&
-              (x.id || "") === (mergedItem.id || "");
-          });
-          if (!exists) {
-            state.eventLogs.unshift(mergedItem);
-            added = true;
-          }
+      list.forEach(function (item) {
+        if (!item || !item.attendee) return;
+        var itemTerm = String(item.terminalCode || termCode).trim();
+        if (itemTerm !== termCode) return;
+        var mergedItem = Object.assign({}, item, { terminalCode: termCode });
+        var exists = state.eventLogs.some(function (x) {
+          return String(x.terminalCode || termCode) === termCode &&
+            x.date === mergedItem.date &&
+            String(x.title || "").toLowerCase() === String(mergedItem.title || "").toLowerCase() &&
+            (x.attendee || "").toLowerCase() === (mergedItem.attendee || "").toLowerCase() &&
+            (x.id || "") === (mergedItem.id || "");
         });
-      }
+        if (!exists) {
+          state.eventLogs.unshift(mergedItem);
+          added = true;
+        }
+      });
       if (added) {
         saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
         renderEventHistory();
@@ -2408,10 +2393,11 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var listEl = document.getElementById("eventScannersList"), sumEl = document.getElementById("eventScannersSummary");
     if (!listEl || !sumEl) return;
     var curTitleRaw = (document.getElementById("outEventTitle").textContent || "").trim();
-    var curCodeRaw = (document.getElementById("outEventCode").textContent || "").trim();
     var curTitle = curTitleRaw.toLowerCase();
-    var curCode = curCodeRaw.toLowerCase();
+    var activeCode = String(getActiveTerminalCode() || "").trim();
     var matching = state.eventLogs.filter(function (row) {
+      var rowCode = String(row.terminalCode || "").trim();
+      if (activeCode && rowCode && rowCode !== activeCode) return false;
       var rTitle = String(row.title || "").toLowerCase();
       if (!curTitle && !curCode) return true;
       var titleMatch = curTitle && (rTitle === curTitle || rTitle.indexOf(curTitle) !== -1 || curTitle.indexOf(rTitle) !== -1);
@@ -2437,7 +2423,10 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function exportCurrentEventCsv(curTitle) {
     var targetTitle = String(curTitle || (document.getElementById("outEventTitle").textContent || "")).trim();
     var lowerTitle = targetTitle.toLowerCase();
+    var activeCode = String(getActiveTerminalCode() || "").trim();
     var matching = state.eventLogs.filter(function (row) {
+      var rowCode = String(row.terminalCode || "").trim();
+      if (activeCode && rowCode && rowCode !== activeCode) return false;
       if (!lowerTitle) return true;
       var rTitle = String(row.title || "").toLowerCase();
       return rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1;
@@ -2459,7 +2448,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     state.eventQrMode = mode;
     document.getElementById("outEventTitle").textContent = title;
     document.getElementById("outEventSub").textContent = "10-Second Anti-Proxy Rotating Event QR";
-    document.getElementById("outEventCode").textContent = makeShortEventCode(title);
     document.getElementById("eventQrOutput").style.display = "block";
     btnFullscreenEventQr.style.display = "inline-flex";
     state.lastEventQrWindow = -1;
@@ -2484,26 +2472,21 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     var evOut = document.getElementById("eventQrOutput");
     if (evOut && evOut.style.display !== "none" && navigator.onLine) {
       var t = (document.getElementById("outEventTitle").textContent || "").trim();
-      var c = (document.getElementById("outEventCode").textContent || "").trim();
       if (t) pullEventAttendeesFromCloud(t);
-      if (c) pullEventAttendeesFromCloud(c);
     }
   }, 4000);
 
   document.getElementById("btnCloseEventQr").addEventListener("click", function () {
     var curEvTitle = (document.getElementById("outEventTitle").textContent || "").trim();
-    var curEvCode = (document.getElementById("outEventCode").textContent || "").trim();
-    var lowerTitle = curEvTitle.toLowerCase();
-    var lowerCode = curEvCode.toLowerCase();
+var lowerTitle = curEvTitle.toLowerCase();
 
     exportCurrentEventCsv(curEvTitle);
 
-    if (lowerTitle || lowerCode) {
+    if (lowerTitle) {
       state.eventLogs = state.eventLogs.filter(function (row) {
         var rTitle = String(row.title || "").toLowerCase();
         var titleMatch = lowerTitle && (rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1);
-        var codeMatch = lowerCode && (rTitle.indexOf(lowerCode) !== -1 || (lowerCode.indexOf("evt-") === 0 && rTitle.indexOf(lowerCode.slice(4)) !== -1));
-        return !(titleMatch || codeMatch);
+        return !titleMatch;
       });
     } else {
       state.eventLogs = [];
@@ -2511,14 +2494,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
 
     var activeTermForClose = String(getActiveTerminalCode() || "").trim();
-    if (lowerTitle || lowerCode) {
+    if (lowerTitle) {
       state.eventLogs = state.eventLogs.filter(function (row) {
         var rowCode = String(row.terminalCode || activeTermForClose || "").trim();
         if (activeTermForClose && rowCode && rowCode !== activeTermForClose) return true;
         var rTitle = String(row.title || "").toLowerCase();
         var titleMatch = lowerTitle && (rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1);
-        var codeMatch = lowerCode && (rTitle.indexOf(lowerCode) !== -1 || (lowerCode.indexOf("evt-") === 0 && rTitle.indexOf(lowerCode.slice(4)) !== -1));
-        return !(titleMatch || codeMatch);
+        return !titleMatch;
       });
     }
     var baseUrl = sanitizeCloudBaseUrl(cloudDbUrl);
@@ -2530,11 +2512,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
         var tKey = encodeURIComponent(normalizeEventKeyForSync(curEvTitle));
         fetch(evRoot + tKey + "/attendees.json", { method: "DELETE" }).catch(function () {});
         fetch(evRoot + tKey + ".json", { method: "DELETE" }).catch(function () {});
-      }
-      if (curEvCode) {
-        var cKey = encodeURIComponent(normalizeEventKeyForSync(curEvCode));
-        fetch(evRoot + cKey + "/attendees.json", { method: "DELETE" }).catch(function () {});
-        fetch(evRoot + cKey + ".json", { method: "DELETE" }).catch(function () {});
       }
     }
 
@@ -2561,7 +2538,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   function openFullscreenEventQrModal() {
     var title = document.getElementById("outEventTitle").textContent || "Campus Event";
     document.getElementById("fsEventTitle").textContent = title;
-    document.getElementById("fsEventCode").textContent = makeShortEventCode(title);
     if (state.latestEventPayload) QRCodec.renderToCanvas(fullscreenQrCanvas, state.latestEventPayload);
     fullscreenQrModal.classList.add("open");
   }
