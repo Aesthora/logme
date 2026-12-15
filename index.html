@@ -754,9 +754,9 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <label for="inpEventTitle">Event / Session Name</label>
           <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
         </div>
-        <div class="seg-3" style="grid-template-columns:1fr 1fr;" id="eventModePicker">
-          <button type="button" class="seg-btn active" data-emode="STATIC">Static Event QR</button>
-          <button type="button" class="seg-btn" data-emode="ROTATING">10s Anti-Proxy</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(4,6,11,0.72);border:1px solid var(--line);margin-bottom:12px;">
+          <span style="font-size:0.82rem;font-weight:700;color:var(--ice);">Auto-export CSV &amp; delete event scanner data on close</span>
+          <input type="checkbox" id="chkAutoExportEventCsv" checked style="width:18px;height:18px;accent-color:#3b82f6;cursor:pointer;" />
         </div>
         <button type="button" class="btn btn-primary btn-full" id="btnGenEventQr">Generate Event QR Code</button>
 
@@ -782,10 +782,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
               <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                 <span class="badge badge-sky" id="eventScanTimerBadge">10.0s</span>
                 <button type="button" class="btn btn-danger btn-sm" id="btnClearEventScanners">Clear Attendance</button>
-                <label class="btn btn-secondary btn-sm file-btn-wrap">
-                  <span>Import Event CSV</span>
-                  <input type="file" id="fileImportEventAttendance" accept=".csv,.txt" />
-                </label>
+
               </div>
             </div>
             <div id="eventScannersList" style="margin-top:10px;"></div>
@@ -818,7 +815,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       <div class="card">
         <div class="row-between">
           <div>
-            <h3 class="card-title">Who Attended (Logbook Records)</h3>
+            <h3 class="card-title">Logged Entries</h3>
             <p class="card-sub" style="margin-bottom:0;" id="recordsSummaryText">0 entries recorded on this terminal.</p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -1434,7 +1431,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   var state = {
     selectedRole: "STUDENT",
     walkinRole: "STUDENT",
-    eventQrMode: "STATIC",
+    eventQrMode: "ROTATING",
     profile: loadedProfile,
     eventLogs: loadJSON(KEYS.EVENT_LOGS, []),
     terminal: loadJSON(KEYS.TERMINAL, null),
@@ -2246,14 +2243,7 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     showBanner(banner, check.ok ? "alert-ok" : "alert-warn", "<b>Manual Check-In Saved at " + escapeHtml(rec.time) + ":</b> " + escapeHtml(rec.name));
   });
 
-  var emodeBtns = document.querySelectorAll("#eventModePicker .seg-btn");
-  emodeBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      state.eventQrMode = b.getAttribute("data-emode");
-      emodeBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
-      state.lastEventQrWindow = -1;
-    });
-  });
+
 
   var btnFullscreenEventQr = document.getElementById("btnFullscreenEventQr");
 
@@ -2285,49 +2275,40 @@ details.collapsible summary::-webkit-details-marker { display: none; }
     listEl.innerHTML = outHtml;
   }
 
-  document.getElementById("fileImportEventAttendance").addEventListener("change", async function (e) {
-    var file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      var rows = parseCsvText(await file.text()), importedCount = 0;
-      for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        if (!r || r.length < 3 || (/^date$/i.test(r[0]) && /^time$/i.test(r[1]))) continue;
-        var entry = {
-          date: r[0] || getDateStamp(new Date()), time: r[1] || getTimeStamp(new Date()),
-          title: r[2] || (document.getElementById("outEventTitle").textContent || "Campus Event"),
-          attendee: formatFormalName(r[3] || "Attendee"), id: r[4] || "N/A"
-        };
-        var exists = state.eventLogs.some(function (x) { return x.date === entry.date && x.time === entry.time && x.title === entry.title && x.attendee === entry.attendee; });
-        if (!exists) { state.eventLogs.unshift(entry); importedCount++; }
-      }
-      if (importedCount > 0) saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
-      renderEventHistory(); renderEventScannersForCurrentEvent();
-    } catch (err) {}
-  });
+
+
+  function exportCurrentEventCsv(curTitle) {
+    var targetTitle = String(curTitle || (document.getElementById("outEventTitle").textContent || "")).trim();
+    var lowerTitle = targetTitle.toLowerCase();
+    var matching = state.eventLogs.filter(function (row) {
+      if (!lowerTitle) return true;
+      var rTitle = String(row.title || "").toLowerCase();
+      return rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1;
+    });
+    if (!matching.length) return;
+    var lines = ["Date,Time,Event Title,Attendee Name,Member ID"];
+    matching.forEach(function (r) {
+      lines.push([r.date, r.time, csvCell(r.title), csvCell(formatFormalName(r.attendee)), csvCell(r.id)].join(","));
+    });
+    var safeSlug = (targetTitle || "Event").replace(/[^a-zA-Z0-9_-]+/g, "_");
+    downloadCsv(lines.join("\n"), "LogMe_Event_" + safeSlug + "_" + getDateStamp(new Date()) + ".csv");
+  }
 
   function applySyncedEventQrState(evState, fromRemote) {
     if (!evState || !evState.title) return;
     var title = String(evState.title).replace(/\|/g, "-");
-    var mode = evState.mode === "ROTATING" ? "ROTATING" : "STATIC";
+    var mode = "ROTATING";
     document.getElementById("inpEventTitle").value = title;
     state.eventQrMode = mode;
-    emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === mode); });
     document.getElementById("outEventTitle").textContent = title;
-    document.getElementById("outEventSub").textContent = mode === "ROTATING" ? "10-Second Anti-Proxy Rotating Event QR" : "Static Event QR · Scan via Log Entry > Scan Event QR";
+    document.getElementById("outEventSub").textContent = "10-Second Anti-Proxy Rotating Event QR";
     document.getElementById("outEventCode").textContent = makeShortEventCode(title);
     document.getElementById("eventQrOutput").style.display = "block";
     btnFullscreenEventQr.style.display = "inline-flex";
     state.lastEventQrWindow = -1;
-    if (mode === "STATIC") {
-      var base = "STATIC|" + title;
-      syncEventQrVisuals("LOGME-EVENT|v1|" + base + "|" + makeChecksum(base), title);
-    } else {
-      var win = Math.floor(Date.now() / 10000);
-      var rBase = "ROT|" + win + "|" + title;
-      syncEventQrVisuals("LOGME-EVENT|v1|" + rBase + "|" + makeChecksum(rBase), title);
-    }
+    var win = Math.floor(Date.now() / 10000);
+    var rBase = "ROT|" + win + "|" + title;
+    syncEventQrVisuals("LOGME-EVENT|v1|" + rBase + "|" + makeChecksum(rBase), title);
     renderEventScannersForCurrentEvent();
     pullEventAttendeesFromCloud(title);
     pullEventAttendeesFromCloud(makeShortEventCode(title));
@@ -2353,6 +2334,36 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }, 4000);
 
   document.getElementById("btnCloseEventQr").addEventListener("click", function () {
+    var autoExportEl = document.getElementById("chkAutoExportEventCsv");
+    var curEvTitle = (document.getElementById("outEventTitle").textContent || "").trim();
+    var curEvCode = (document.getElementById("outEventCode").textContent || "").trim();
+    var lowerTitle = curEvTitle.toLowerCase();
+    var lowerCode = curEvCode.toLowerCase();
+    if (autoExportEl && autoExportEl.checked) {
+      exportCurrentEventCsv(curEvTitle);
+    }
+    if (lowerTitle || lowerCode) {
+      state.eventLogs = state.eventLogs.filter(function (row) {
+        var rTitle = String(row.title || "").toLowerCase();
+        var titleMatch = lowerTitle && (rTitle === lowerTitle || rTitle.indexOf(lowerTitle) !== -1 || lowerTitle.indexOf(rTitle) !== -1);
+        var codeMatch = lowerCode && (rTitle.indexOf(lowerCode) !== -1 || (lowerCode.indexOf("evt-") === 0 && rTitle.indexOf(lowerCode.slice(4)) !== -1));
+        return !(titleMatch || codeMatch);
+      });
+    } else {
+      state.eventLogs = [];
+    }
+    saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+    var baseUrl = sanitizeCloudBaseUrl(cloudDbUrl);
+    if (baseUrl && navigator.onLine) {
+      if (curEvTitle) {
+        fetch(baseUrl + "/logme_events/" + encodeURIComponent(normalizeEventKeyForSync(curEvTitle)) + "/attendees.json", { method: "DELETE" }).catch(function () {});
+      }
+      if (curEvCode) {
+        fetch(baseUrl + "/logme_events/" + encodeURIComponent(normalizeEventKeyForSync(curEvCode)) + "/attendees.json", { method: "DELETE" }).catch(function () {});
+      }
+    }
+    renderEventHistory();
+    renderEventScannersForCurrentEvent();
     document.getElementById("eventQrOutput").style.display = "none";
     btnFullscreenEventQr.style.display = "none";
     state.latestEventPayload = "";
@@ -2503,7 +2514,6 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   if (savedEventQr && savedEventQr.title) {
     document.getElementById("inpEventTitle").value = savedEventQr.title;
     state.eventQrMode = savedEventQr.mode === "ROTATING" ? "ROTATING" : "STATIC";
-    emodeBtns.forEach(function (x) { x.classList.toggle("active", x.getAttribute("data-emode") === state.eventQrMode); });
     document.getElementById("btnGenEventQr").click();
   }
 
