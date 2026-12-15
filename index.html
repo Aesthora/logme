@@ -754,9 +754,8 @@ details.collapsible summary::-webkit-details-marker { display: none; }
           <label for="inpEventTitle">Event / Session Name</label>
           <input class="input" id="inpEventTitle" type="text" placeholder="Event or Session Name" />
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(4,6,11,0.72);border:1px solid var(--line);margin-bottom:12px;">
-          <span style="font-size:0.82rem;font-weight:700;color:var(--ice);">Auto-export CSV &amp; delete event scanner data on close</span>
-          <input type="checkbox" id="chkAutoExportEventCsv" checked style="width:18px;height:18px;accent-color:#3b82f6;cursor:pointer;" />
+        <div style="padding:10px 12px;border-radius:14px;background:rgba(4,6,11,0.72);border:1px solid var(--line);margin-bottom:12px;font-size:0.8rem;color:var(--mut);">
+          <b style="color:var(--ice);">Note:</b> Closing the Event QR automatically exports the event CSV and deletes event scanner attendance data locally and in the cloud.
         </div>
         <button type="button" class="btn btn-primary btn-full" id="btnGenEventQr">Generate Event QR Code</button>
 
@@ -2334,14 +2333,13 @@ details.collapsible summary::-webkit-details-marker { display: none; }
   }, 4000);
 
   document.getElementById("btnCloseEventQr").addEventListener("click", function () {
-    var autoExportEl = document.getElementById("chkAutoExportEventCsv");
     var curEvTitle = (document.getElementById("outEventTitle").textContent || "").trim();
     var curEvCode = (document.getElementById("outEventCode").textContent || "").trim();
     var lowerTitle = curEvTitle.toLowerCase();
     var lowerCode = curEvCode.toLowerCase();
-    if (autoExportEl && autoExportEl.checked) {
-      exportCurrentEventCsv(curEvTitle);
-    }
+
+    exportCurrentEventCsv(curEvTitle);
+
     if (lowerTitle || lowerCode) {
       state.eventLogs = state.eventLogs.filter(function (row) {
         var rTitle = String(row.title || "").toLowerCase();
@@ -2353,15 +2351,21 @@ details.collapsible summary::-webkit-details-marker { display: none; }
       state.eventLogs = [];
     }
     saveJSON(KEYS.EVENT_LOGS, state.eventLogs);
+
     var baseUrl = sanitizeCloudBaseUrl(cloudDbUrl);
     if (baseUrl && navigator.onLine) {
       if (curEvTitle) {
-        fetch(baseUrl + "/logme_events/" + encodeURIComponent(normalizeEventKeyForSync(curEvTitle)) + "/attendees.json", { method: "DELETE" }).catch(function () {});
+        var tKey = encodeURIComponent(normalizeEventKeyForSync(curEvTitle));
+        fetch(baseUrl + "/logme_events/" + tKey + "/attendees.json", { method: "DELETE" }).catch(function () {});
+        fetch(baseUrl + "/logme_events/" + tKey + ".json", { method: "DELETE" }).catch(function () {});
       }
       if (curEvCode) {
-        fetch(baseUrl + "/logme_events/" + encodeURIComponent(normalizeEventKeyForSync(curEvCode)) + "/attendees.json", { method: "DELETE" }).catch(function () {});
+        var cKey = encodeURIComponent(normalizeEventKeyForSync(curEvCode));
+        fetch(baseUrl + "/logme_events/" + cKey + "/attendees.json", { method: "DELETE" }).catch(function () {});
+        fetch(baseUrl + "/logme_events/" + cKey + ".json", { method: "DELETE" }).catch(function () {});
       }
     }
+
     renderEventHistory();
     renderEventScannersForCurrentEvent();
     document.getElementById("eventQrOutput").style.display = "none";
